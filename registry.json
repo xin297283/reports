@@ -1,0 +1,21 @@
+{
+  "site": "momo-dashboard",
+  "_note": "分类 → 项目 → 页面 的唯一事实来源；路径与路由由 id 动态拼出，代码里不得出现固定分类名、项目名或路由前缀",
+  "categories": [
+    {
+      "id": "shuju-baobiao",
+      "name": "数据报表",
+      "projects": [
+        {
+          "id": "qianbei-fanhuan",
+          "name": "千倍返还",
+          "current": true,
+          "pages": [
+            { "id": "daily", "name": "日报 · 付费 LTV/ROI", "file": "index.html" },
+            { "id": "materials", "name": "素材分析", "file": "materials.html" }
+          ]
+        }
+      ]
+    }
+  ]
+}
