@@ -41,7 +41,7 @@ def landing(doc):
     for c in doc['categories']:
         for p in c['projects']:
             links=' · '.join(
-                f'<a href="{html.escape("/" + c["id"] + "/" + p["id"] + "/" + f["file"])}">{html.escape(f["name"])}</a>'
+                f'<a href="{html.escape(c["id"] + "/" + p["id"] + "/" + f["file"])}">{html.escape(f["name"])}</a>'
                 for f in p['pages'])
             rows.append(f'<tr><td>{html.escape(c["name"])}</td><td>{html.escape(p["name"])}</td><td>{links}</td></tr>')
     return ('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
