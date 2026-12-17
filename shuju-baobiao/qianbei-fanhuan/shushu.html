@@ -557,15 +557,15 @@ if (AF) {
     `<b>口径：</b>ROI =（付费流水 + 广告流水）÷ <b>该安装日的买量消耗</b>。以 12/12 这批用户为例：`
     + `<b>当日 ROI</b> = 他们在 12/12 当天产生的收入 ÷ 这批人的消耗；`
     + `<b>3 日 ROI</b> = 12/12–12/14 这三天累计收入 ÷ 同一批消耗（分母不变、分子累加）。`
-    + `消耗目前用已确认的投放日报（合计 <b>${money(t.cost)}</b>，12/07–12/12）；拿到投放部门新表后按同口径替换，ROI 自动重算。`
+    + `消耗用已确认的投放日报（合计 <b>${money(t.cost)}</b>，安装日 12/07–12/12）；收入为 AF 口径，事件截至 <b>2026-12-16 23:58 UTC</b>（观察至 12/17）。拿到投放部门新表后按同口径替换，ROI 自动重算。`
 
   const rk = [
-    {lbl:'累计消耗', val: money(t.cost), sub:`12/07–12/12 · ${t.act} 次激活`},
-    {lbl:'总收入（充值+广告）', val: money(t.totalRev), sub:`付费 ${money(t.payRev)} · 广告 ${money(t.adRev)}`},
-    {lbl:'总 ROI', cls:'hl', val: roiTxt(t.roi), sub:'全期累计口径'},
-    {lbl:'激活单价', val: money(t.cpi), sub:`消耗 ÷ ${t.act} 激活`},
-    {lbl:'付费单价', val: money(t.cost/(t.payers||1)), sub:`消耗 ÷ ${t.payers} 付费设备`},
-    {lbl:'D3 加权 ROI', val: roiTxt(w[3]), sub:'各队列按消耗加权'},
+    {lbl:'累计消耗', val: money(t.cost), sub:`安装日 12/07–12/12 · ${fmt.i(t.act)} 次激活`},
+    {lbl:'总收入（充值+广告）', val: money(t.totalRev), sub:`截至 12/17 · 付费 ${money(t.payRev)} + 广告 ${money(t.adRev)}`},
+    {lbl:'总 ROI', cls:'hl', val: roiTxt(t.roi), sub:'安装日 12/07–12/12 · 各队列累计至 12/17'},
+    {lbl:'激活单价', val: money(t.cpi), sub:`12/07–12/12 消耗 ÷ ${fmt.i(t.act)} 激活`},
+    {lbl:'付费单价', val: money(t.cost/(t.payers||1)), sub:`12/07–12/12 消耗 ÷ ${fmt.i(t.payers)} 付费设备`},
+    {lbl:'D3 加权 ROI', val: roiTxt(w[3]), sub:'安装后前 3 天累计 · 按消耗加权'},
   ];
   document.getElementById('roiKpis').innerHTML = rk.map(k=>
     `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
