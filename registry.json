@@ -12,7 +12,8 @@
           "current": true,
           "pages": [
             { "id": "daily", "name": "日报 · 付费 LTV/ROI", "file": "index.html" },
-            { "id": "materials", "name": "素材分析", "file": "materials.html" }
+            { "id": "materials", "name": "素材分析", "file": "materials.html" },
+            { "id": "shushu", "name": "数数 · 付费与付费留存(Beta)", "file": "shushu.html" }
           ]
         }
       ]
