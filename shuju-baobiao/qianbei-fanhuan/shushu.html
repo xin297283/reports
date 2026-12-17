@@ -74,6 +74,7 @@ td.pending::after{content:''}
 .tag.ok{background:#ecfdf5;color:#047857}
 .tag.pending{background:#fff7ed;color:#b45309}
 .rowinfo{font-size:.74rem;color:#94a3b8;font-weight:400}
+.scroll-hint{display:none;font-size:.7rem;color:#8aa0b6;margin-top:6px;text-align:right}
 .notes{background:rgba(255,255,255,.94);border-radius:14px;padding:18px 20px;font-size:.8rem;color:#475569;line-height:1.8;box-shadow:0 8px 30px rgba(0,0,0,.1)}
 .notes h3{font-size:.92rem;color:#1e293b;margin-bottom:8px}
 .notes ul{margin-left:18px}
@@ -106,13 +107,24 @@ td.pending::after{content:''}
   .insights li{padding:11px 12px}
   .insights li h4{font-size:.85rem}
   .insights li p{font-size:.8rem;line-height:1.6}
-  th,td{padding:6px 8px;font-size:.75rem}
-  table{min-width:560px}
+  th,td{padding:4px 3px;font-size:.68rem}
+  th:first-child,td:first-child{padding-left:6px}
+  table{min-width:0;width:100%;table-layout:auto}
+  td.num{font-size:.66rem;letter-spacing:-.2px}
+  .rowinfo{display:none}
+  td.pending{min-width:22px}
+  .scroll-hint{display:block}
+  .rowinfo{display:none}
   .tag{font-size:.66rem;padding:1px 6px}
   .banner{font-size:.78rem;padding:10px 12px;line-height:1.55}
   .notes{padding:13px;font-size:.75rem;line-height:1.75}
   .notes h3{font-size:.86rem}
   .footer{font-size:.7rem}
+}
+@media(max-width:420px){
+  th,td{padding:4px 2px;font-size:.66rem;line-height:1.5}
+  td.num{font-size:.65rem;letter-spacing:-.2px}
+  th:first-child,td:first-child{padding-left:5px}
 }
 </style>
 </head>
@@ -322,7 +334,8 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
   document.getElementById(container).innerHTML =
     `<table><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
      <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
-     <div class="rowinfo" style="margin-top:10px">橙色块 = 该注册日还没跑到那一天（数据未到期），<b>不是 0</b>；已跑到的自然日照常显示，剩余部分随刷新自动回补。</div>`;
+     <div class="scroll-hint">← 左右滑动表格可查看全部日期 →</div>
+     <div class="rowinfo" style="margin-top:8px">橙色块 = 该注册日还没跑到那一天（数据未到期），<b>不是 0</b>；已跑到的自然日照常显示，剩余部分随刷新自动回补。</div>`;
 }
 
 ltvTable('tblLtvUser', D.ltvCum.cohorts, D.sizes.users, D.ltvCum.overall, LTV_DAYS, v=>fmt.m(v), '全期平均（加权）');
