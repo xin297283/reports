@@ -77,7 +77,7 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 .banner b{color:#7c2d12}
 .banner.info{background:#eaf4fd;border-color:#cfe4f7;color:#12507f}
 .banner.info b{color:#0c3f66}
-.kpis.mini{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.kpis.mini{grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px;margin:0 0 16px}
 .kpis.mini .kpi{padding:12px 13px;border-radius:12px}
 .kpis.mini .val{font-size:1.2rem}
 .kpis.mini .lbl{font-size:.74rem}
@@ -644,17 +644,16 @@ function renderRoi(){
 
   document.getElementById('roiBanner').innerHTML =
     `<b>口径：</b>ROI =（付费流水 + 广告流水）÷ <b>该安装日的买量消耗</b>，分子按安装后天龄累计。`
-    + `当前选择 <b>${PERIOD} 日累计</b>（即 D${idx}）：以 12/12 这批用户为例，D${idx} ROI = 12/12 起 ${PERIOD} 天内产生的收入 ÷ 这批人的消耗。`
+    + `表中每行取<b>最新 ROI</b>：这批用户从安装日累计到现在的全部收入 ÷ 该安装日消耗，所以各队列天数不同（Day${maxAge} 以内），跨队列不能直接比。`
     + `消耗用已确认的投放日报（合计 <b>${money(t.cost)}</b>，安装日 12/07–12/12）；收入为 AF 口径，事件截至 <b>2026-12-16 23:58 UTC</b>（观察至 12/17，队列最长 Day${maxAge}）。`;
 
   const rk = [
     {lbl:'累计消耗', val: money(t.cost), sub:`安装日 12/07–12/12 · ${fmt.i(t.act)} 次激活`},
     {lbl:'总收入（充值+广告）', val: money(t.totalRev), sub:`截至 12/17 · 付费 ${money(t.payRev)} + 广告 ${money(t.adRev)}`},
-    {lbl:`${PERIOD} 日 ROI（加权）`, cls:'hl', val: roiTxt(wROI),
-     sub: wROI==null ? `D${idx} 未到期 · 队列最长 Day${maxAge}` : `各队列 D${idx} 按消耗加权`},
+    {lbl:'最新 ROI', cls:'hl', val: roiTxt(t.roi),
+     sub: ''},
     {lbl:'激活单价', val: money(t.cpi), sub:`12/07–12/12 消耗 ÷ ${fmt.i(t.act)} 激活`},
     {lbl:'付费单价', val: money(t.cost/(t.payers||1)), sub:`12/07–12/12 消耗 ÷ ${fmt.i(t.payers)} 付费设备`},
-    {lbl:'最新 ROI（各队列当前天龄）', val: roiTxt(t.roi), sub:`Day${maxAge} 以内累计 · 非同期不可比`},
   ];
   document.getElementById('roiKpis').innerHTML = rk.map(k=>
     `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div></div>`).join('');
@@ -718,7 +717,7 @@ function renderRoi(){
        <i class="sw h-low"></i>&lt; 60%
        <span><b>最新 ROI</b> = 该队列从安装日到现在的累计收入 ÷ 该安装日消耗；各队列天数不同（Day4–Day9），跨队列不能直接比</span>
      </div>
-     <div class="rowinfo" style="margin-top:8px">最新 ROI 算法：<b>（付费流水 + 广告流水）÷ 该安装日消耗</b>，收入截至 AF 最后事件 2026-12-16 23:58 UTC；「Day N」= 该批用户已跑满的天龄。表格不做天龄截断，所以 12-07（Day9）天然高于 12-12（Day4）；顶部「${PERIOD} 日 ROI（加权）」那张卡才是同天龄口径（各队列都截到 D${idx} 再加权）。付费口径为 AF 设备口径，与数数口径（277 台）不同。</div>`;
+     <div class="rowinfo" style="margin-top:8px">最新 ROI 算法：<b>（付费流水 + 广告流水）÷ 该安装日消耗</b>，收入截至 AF 最后事件 2026-12-16 23:58 UTC；「Day N」= 该批用户已跑满的天龄。表格不做天龄截断，所以 12-07（Day9）天然高于 12-12（Day4）。付费口径为 AF 设备口径，与数数口径（277 台）不同。</div>`;
 
   document.getElementById('roiNotes').innerHTML = [["分母永远是「这批人的买量成本」", "看 12/12，就把 12/12 当天为这批用户花掉的钱作为唯一分母；分子是这批人此后产生的全部收入（充值 + 广告）。所以「D3 ROI」= 12/12–12/14 三天收入 ÷ 12/12 消耗，「最新 ROI」= 从安装日到当前的总收入 ÷ 同一笔消耗。"], ["天数没跑满的队列要横着看", "12/12 的队列只跑到 Day4、12/11 只到 Day5，它们的「最新 ROI」天然低于 12/07（Day9）。要比投放质量，得比同一天龄：比如各队列的 D3 ROI（现在 12/12 是 43.9%，12/07 是 113.2%）。"], ["消耗表更新后 ROI 会整体重算", "现在用的是已确认投放日报（合计 $7,458.46）。投放部门给到新表后，按「安装日 + 计划」同口径替换消耗，收入和 ROI 全部重算；届时这里的 D0/D3/D7 会跟着变。"], ["还缺的指标", "旧汇报里的 eCPM 需要广告曝光数据，AF 这条链路没有，所以不在表里；如果需要，可以从变现后台的曝光表补一列。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
