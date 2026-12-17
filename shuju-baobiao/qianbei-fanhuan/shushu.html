@@ -106,7 +106,9 @@ table.roi-tbl{min-width:1180px}
 /* 表头与数据区同色：白列=白，条列=条，分组标题=安装日同色 */
 .roi-tbl thead th{background:#fff;color:#1f4e79}
 .roi-tbl thead th.alt{background:#eef5fc;color:#16456f}
-.roi-tbl thead tr:first-child th{background:#f4f8fc}      /* 分组标题＝安装日底色 */
+.roi-tbl thead tr:first-child th{background:#f4f8fc;border-right:1px solid #d7e3ef}   /* 分组标题＝安装日底色 + 分隔线 */
+.roi-tbl thead th:first-child{border-right:1px solid #d7e3ef}
+.roi-tbl thead tr:first-child th:last-child{border-right:0}
 .roi-tbl thead th.g-roi{background:#f4f8fc;color:#1f4e79}
 .roi-tbl tbody tr:hover td{background:#e6f1fb}
 .roi-tbl tbody tr:hover td.alt{background:#ddebf8}
