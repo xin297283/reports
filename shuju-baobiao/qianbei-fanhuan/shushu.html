@@ -329,6 +329,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
       <li><b>未跑完的两种状态</b>：① <b>浅黄底</b> = 数据拉取日 2026-12-17 当天，事件还在回收，数值已经出来但会继续上涨（12-11 的 D6、12-12 的 D5 属此列）；② <b>空白格</b> = 这一天还没到，暂无数据。当前真正跑满 7 天的是 12-07～12-10 四个队列，跨队列比 7 日 LTV 请以它们为准。</li>
       <li><b>「全期平均（加权）」行</b>：数值直接取数数看板「付费及LTV」报表的 Overview 汇总行（按队列人数加权），本页未做二次加工；当某一列包含未跑完/未到期的天数时，该数字右上角标 <b>*</b>，表示它会随数据回收继续变化。</li>
       <li><b>样本量</b>：全期 1,977 台新增设备、277 台付费设备，单日付费设备 36–82 台，比例类指标波动属正常，不宜直接当大盘结论。</li>
+      <li><b>三个「累计付费」不要混</b>：① 窗口内流水 $4,811.21 —— 只算 12/07–12/12 这 6 天<b>发生的支付</b>（按支付日切）；② 这批用户累计付费 $5,382.74 —— 12/07–12/12 <b>安装</b>的用户到 12/17 为止的全部回款（按安装日切，含 12/13 之后的钱），首屏 KPI 用这个；③ AF 口径付费流水 $5,504.26 —— 同一批人在 AF 侧记录的内购（截至 12/16，设备口径与数数略有差异）。</li>
       <li><b>两套口径不要混用</b>：数数口径（付费页）按游戏内设备去重，AF 口径（投放页）按 AppsFlyer 设备去重，付费设备数 287（AF）与 277（数数）不同属正常；ROI 只在 AF 口径下计算。</li>
       <li><b>还缺的指标</b>：eCPM 需要广告曝光数据，AF 这条链路没有；广告收入已计入 ROI 分子（AF 口径 $1,270.88），如需 eCPM 可从变现后台曝光表补一列。</li>
     </ul>
@@ -362,12 +363,31 @@ const fmt = {
 const dlabel = d => d.slice(5).replace('-', '/');
 const cohorts = Object.keys(D.ltvCum.cohorts).sort();
 
+/* ---------- 口径计算 ---------- */
+function cohortPay(){            // 这批用户到各自最新天龄为止的累计付费
+  let amt = 0, users = 0;
+  cohorts.forEach(c=>{
+    const arr = D.ltv30.cohorts[c] || [];
+    const k = arr.reduce((m,v,i)=> v!=null? i : m, -1);
+    if (k >= 0) { amt += arr[k] * (D.ltv30.sizes[c]||0); users += (D.ltv30.sizes[c]||0); }
+  });
+  return {amount: amt, users};
+}
+function ltvWeighted(n){         // 第 n-1 天的加权 LTV（只算已到该天的队列）
+  let rev = 0, users = 0, covered = 0;
+  cohorts.forEach(c=>{
+    const arr = D.ltv30.cohorts[c] || [], u = D.ltv30.sizes[c] || 0, v = arr[n-1];
+    if (v!=null) { rev += v*u; users += u; covered++; }
+  });
+  return {value: users ? rev/users : null, covered, total: cohorts.length, users};
+}
+
 /* ---------- KPI ---------- */
 function renderTopKpis(){
   const n = PERIOD, idx = n - 1;
-  const ltvArr = (D.ltv30 && D.ltv30.overall) || [];
-  const ltvN = (ltvArr[idx]!=null) ? ltvArr[idx] : null;
-  const ltvLast = ltvArr.filter(v=>v!=null).pop();
+  const ltvArr = ((D.ltv30 && D.ltv30.overall) || []);
+  const lw = ltvWeighted(n);
+  const ltvN = lw.value;
   // 付费用户 LTV：7 日内用报表原值，14/30 日按「用户LTV × 队列人数 ÷ 付费人数」换算
   let payerN = null;
   if (n <= 7) payerN = D.ltvPayer.overall[idx];
@@ -379,15 +399,16 @@ function renderTopKpis(){
     });
     payerN = rev.length ? rev.reduce((a,b)=>a+b,0) / payers.reduce((a,b)=>a+b,0) : null;
   }
+  const cp = cohortPay();
   const kpis = [
-    {lbl:'累计付费金额', cls:'hl', val: fmt.m(D.kpi.amount), sub:`12/07–12/12 · 日均 ${fmt.m(D.kpi.amount/6)}`},
-    {lbl:'付费设备', val: fmt.i(D.kpi.payersDevices)+' <small>台</small>', sub:`日均 ${(D.kpi.payersDevices/6).toFixed(0)} 台 · 付费 879 笔`},
+    {lbl:'这批用户累计付费（截至 12/17）', cls:'hl', val: fmt.m(cp.amount), sub:`安装 12/07–12/12 · 窗口内流水 ${fmt.m(D.kpi.amount)}`},
+    {lbl:'付费设备', val: fmt.i(D.kpi.payersDevices)+' <small>台</small>', sub:`日均 ${(D.kpi.payersDevices/6).toFixed(0)} 台 · 窗口内付费 879 笔`},
     {lbl:'累计付费率', val: fmt.p(D.kpi.payRateDevices), sub:`新增设备 ${fmt.i(D.kpi.newDevices)} · 首日付费率 11.4%`},
-    {lbl:'累计 ARPPU', val: fmt.m(D.kpi.arppu), sub:`ARPU ${fmt.m(D.kpi.arpuNew)} / 新增设备`},
+    {lbl:'累计 ARPPU', val: fmt.m(cp.amount / (D.kpi.payersDevices||1)), sub:`窗口内 ${fmt.m(D.kpi.arppu)} · ARPU ${fmt.m(D.kpi.arpuNew)}/新设备`},
     {lbl:`用户 ${n} 日 LTV`, val: ltvN==null ? '—' : fmt.m(ltvN),
      sub: ltvN==null
-        ? `D${idx} 未到期 · 完整数据最长 D${ltvArr.filter(v=>v!=null).length-1}（${fmt.m(ltvLast)}）`
-        : `D0 ${fmt.m(ltvArr[0])} → D${idx} ${fmt.m(ltvN)}　USD/新增用户`},
+        ? `D${idx} 未到期 · 覆盖 ${lw.covered}/${lw.total} 个队列`
+        : `覆盖 ${lw.covered}/${lw.total} 个队列 ${fmt.i(lw.users)} 人 · D0 ${fmt.m(ltvArr[0])} → D${idx}`},
     {lbl:`付费用户 ${n} 日 LTV`, val: payerN==null?'—':fmt.m(payerN),
      sub: payerN==null ? `D${idx} 未到期` : (n<=7 ? `D0 ${fmt.m(D.ltvPayer.overall[0])} → D${idx} ${fmt.m(payerN)}` : `换算值 · D${idx}`)},
     {lbl:'付费设备 D7 留存', val: fmt.p(D.kpi.retPayerD7), sub:`全体设备 D7 ${fmt.p(D.kpi.retDeviceD7)} · <span class="nw">${D.kpi.payerRetainRatioD7.toFixed(1)} 倍</span>`},
@@ -398,7 +419,7 @@ function renderTopKpis(){
 }
 
 /* ---------- 结论 ---------- */
-document.getElementById('insights').innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色，累计付费 <b>$4,811.21</b>（日均 $801.87），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$17.37</b>。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.64</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.64，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.91</b>（D0 $10.12）。分注册日看，12/07 队列最高 $3.40，12/08 $2.77，12/12 队列到 D5 累计 $1.19（D5 是今天、还没跑完）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.7 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.9%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+document.getElementById('insights').innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色；这批用户到 12/17 已累计付费 <b>$5,382.74</b>（12/07–12/12 窗口内流水 $4,811.21，日均 $801.87），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$19.43</b>（窗口内 $17.37）。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.64</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.64，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.91</b>（D0 $10.12）。分注册日看，12/07 队列最高 $3.40，12/08 $2.77，12/12 队列到 D5 累计 $1.19（D5 是今天、还没跑完）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.7 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.9%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 document.getElementById('retNotes').innerHTML = [["付费玩家留得住，是这批数据里最稳的信号", "付费设备 D1 75.3% / D7 26.1%，全体设备只有 D1 34.3% / D7 7.0%。也就是说：拿到付费的玩家，第 7 天还有四分之一在玩；没付费的玩家第 7 天只剩 7%。"], ["留存曲线整体靠 12/08–12/09 的 cohort 撑住", "12/08 设备 D7 8.5%、12/09 7.9%，明显高于 12/07 的 4.6%；12/07 是开测首日（含大量试玩/无效流量），不代表正常买量质量。"], ["累计付费率随天数持续抬升", "全期累计付费率 D0 11.4% → D3 13.5% → D6 13.9%，付费人数增长主要来自老玩家复购与少量长尾转化，不是新玩家首日爆发。"], ["付费设备样本小，别过度解读单日波动", "每批 cohort 的付费设备只有 11–69 台，D7 留存 ±1 台就是 2–9 个百分点，建议看 6 批合计的趋势，而不是单批。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 /* ---------- 表格 ---------- */
