@@ -310,7 +310,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
     </div>
     <div class="grid2">
       <div class="section" style="grid-column:1/-1">
-        <div class="section-title">各安装日 ROI 走势 <span class="hint">D0 / D1 / D3 / 最新（截至该队列当前天龄）</span></div>
+        <div class="section-title">各安装日最新 ROI <span class="hint">各队列安装至今的累计 ROI</span></div>
         <div class="chart-box tall"><canvas id="c11"></canvas></div>
       </div>
     </div>
@@ -670,8 +670,7 @@ function renderRoi(){
       <td class="num alt">${money(r.payRev)}</td>
       <td class="num opt">${money(r.adRev)}</td>
       <td class="num alt">${money(r.totalRev)}</td>
-      <td class="num period ${roiCls(atAge(r,idx))}">${roiTxt(atAge(r,idx))}</td>
-      <td class="num latest">${roiTxt(r.roi)}</td></tr>`).join('');
+      <td class="num latest ${roiCls(r.roi)}">${roiTxt(r.roi)}</td></tr>`).join('');
 
   const theadWide = `<thead class="wide">
       <tr class="grp">
@@ -679,13 +678,13 @@ function renderRoi(){
         <th colspan="3" class="g-cost">投放成本</th>
         <th colspan="3" class="g-pay">付费表现</th>
         <th colspan="2" class="g-rev">收入</th>
-        <th colspan="2" class="g-roi">累计 ROI</th>
+        <th colspan="1" class="g-roi">ROI</th>
       </tr>
       <tr>
         <th class="g-cost">消耗</th><th class="g-cost alt">AF 激活</th><th class="g-cost opt">激活单价</th>
         <th class="g-pay">付费设备</th><th class="g-pay alt opt">付费单价</th><th class="g-pay">付费流水</th>
         <th class="g-rev opt">广告流水</th><th class="g-rev alt">总收入</th>
-        <th class="g-roi">D${idx}（${PERIOD}日）</th><th class="g-roi alt">最新</th>
+        <th class="g-roi">最新 ROI</th>
       </tr></thead>`;
   const theadNarrow = `<thead class="narrow">
       <tr class="grp">
@@ -693,13 +692,13 @@ function renderRoi(){
         <th colspan="2" class="g-cost">投放成本</th>
         <th colspan="2" class="g-pay">付费</th>
         <th colspan="1" class="g-rev">收入</th>
-        <th colspan="2" class="g-roi">累计 ROI</th>
+        <th colspan="1" class="g-roi">ROI</th>
       </tr>
       <tr>
         <th class="g-cost">消耗</th><th class="g-cost alt">激活</th>
         <th class="g-pay">付费设备</th><th class="g-pay alt">付费流水</th>
         <th class="g-rev">总收入</th>
-        <th class="g-roi">D${idx}</th><th class="g-roi alt">最新</th>
+        <th class="g-roi">最新 ROI</th>
       </tr></thead>`;
 
   document.getElementById('tblRoi').innerHTML =
@@ -711,25 +710,22 @@ function renderRoi(){
           <td class="num">${money(t.cost)}</td><td class="num alt">${fmt.i(t.act)}</td><td class="num opt">${money(t.cpi)}</td>
           <td class="num alt">${fmt.i(t.payers)}</td><td class="num opt">${money(t.cost/(t.payers||1))}</td>
           <td class="num alt">${money(t.payRev)}</td><td class="num opt">${money(t.adRev)}</td><td class="num alt">${money(t.totalRev)}</td>
-          <td class="num period">${roiTxt(wROI)}</td>
-          <td class="num latest"><b>${roiTxt(t.roi)}</b></td></tr>
+          <td class="num latest ${roiCls(t.roi)}"><b>${roiTxt(t.roi)}</b></td></tr>
       </tbody></table></div>
      <div class="lg">
        <i class="sw h-good"></i>ROI ≥ 100%（已回本）
        <i class="sw h-mid"></i>60–100%
        <i class="sw h-low"></i>&lt; 60%
-       <span>左侧列跟随「累计周期」切换；「最新」= 各队列自身当前天龄，跨队列不可比</span>
+       <span><b>最新 ROI</b> = 该队列从安装日到现在的累计收入 ÷ 该安装日消耗；各队列天数不同（Day4–Day9），跨队列不能直接比</span>
      </div>
-     <div class="rowinfo" style="margin-top:8px">「Day N」= 该批用户已跑满的天龄；队列天龄不到的格子显示 —。付费口径为 AF 设备口径，与数数口径（277 台）不同。</div>`;
+     <div class="rowinfo" style="margin-top:8px">最新 ROI 算法：<b>（付费流水 + 广告流水）÷ 该安装日消耗</b>，收入截至 AF 最后事件 2026-12-16 23:58 UTC；「Day N」= 该批用户已跑满的天龄。表格不做天龄截断，所以 12-07（Day9）天然高于 12-12（Day4）；顶部「${PERIOD} 日 ROI（加权）」那张卡才是同天龄口径（各队列都截到 D${idx} 再加权）。付费口径为 AF 设备口径，与数数口径（277 台）不同。</div>`;
 
   document.getElementById('roiNotes').innerHTML = [["分母永远是「这批人的买量成本」", "看 12/12，就把 12/12 当天为这批用户花掉的钱作为唯一分母；分子是这批人此后产生的全部收入（充值 + 广告）。所以「D3 ROI」= 12/12–12/14 三天收入 ÷ 12/12 消耗，「最新 ROI」= 从安装日到当前的总收入 ÷ 同一笔消耗。"], ["天数没跑满的队列要横着看", "12/12 的队列只跑到 Day4、12/11 只到 Day5，它们的「最新 ROI」天然低于 12/07（Day9）。要比投放质量，得比同一天龄：比如各队列的 D3 ROI（现在 12/12 是 43.9%，12/07 是 113.2%）。"], ["消耗表更新后 ROI 会整体重算", "现在用的是已确认投放日报（合计 $7,458.46）。投放部门给到新表后，按「安装日 + 计划」同口径替换消耗，收入和 ROI 全部重算；届时这里的 D0/D3/D7 会跟着变。"], ["还缺的指标", "旧汇报里的 eCPM 需要广告曝光数据，AF 这条链路没有，所以不在表里；如果需要，可以从变现后台的曝光表补一列。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
   /* 图：D0 / D{idx} / 最新 */
   const datasets = [
-    {label:'D0 ROI', data:AF.rows.map(r=>atAge(r,0)), backgroundColor:'rgba(56,198,224,.8)', borderRadius:5},
+    {label:'最新 ROI（该队列安装至今）', data:AF.rows.map(r=>r.roi), backgroundColor:'rgba(31,116,201,.85)', borderRadius:5},
   ];
-  if (idx !== 0) datasets.push({label:`D${idx} ROI（${PERIOD}日）`, data:AF.rows.map(r=>atAge(r,idx)), backgroundColor:'rgba(31,116,201,.9)', borderRadius:5});
-  datasets.push({label:'最新 ROI', data:AF.rows.map(r=>r.roi), backgroundColor:'rgba(13,47,79,.92)', borderRadius:5});
 
   if (CHARTS['c11']) { CHARTS['c11'].destroy(); delete CHARTS['c11']; }
   delete PENDING['c11'];
