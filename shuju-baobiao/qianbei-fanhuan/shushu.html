@@ -403,7 +403,7 @@ function renderTopKpis(){
   const td = D.kpiToDate || null;                 // 12/07 至今（按支付日，数数 7687 Overview）
   const kpis = [
     {lbl:'累计付费金额（12/07 至今）', cls:'hl', val: fmt.m(td ? td.amount : D.kpi.amount),
-     sub: `按支付日 · 数数「付费情况概览」${td ? '12/07–12/17' : '12/07–12/12'}${td ? ` · 这批安装用户贡献 ${fmt.m(cp.amount)}` : ''}`},
+     sub: `新用户贡献 ${fmt.m(cp.amount)}`},
     {lbl:'付费设备', val: fmt.i(td ? td.payers : D.kpi.payersDevices)+' <small>台</small>',
      sub: td ? `12/07–12/17 去重 · 12/07–12/12 窗口内 ${fmt.i(D.kpi.payersDevices)} 台` : `日均 ${(D.kpi.payersDevices/6).toFixed(0)} 台`},
     {lbl:'累计付费率', val: fmt.p(td ? td.payRate*100 : D.kpi.payRateDevices),
