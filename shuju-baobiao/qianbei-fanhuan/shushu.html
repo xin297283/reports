@@ -103,6 +103,8 @@ table.roi-tbl{min-width:1180px}
 .g-roi{background:#dde7f4}
 /* 隔列填色：一列填、一列不填（浅蓝底，跟随背景色系） */
 .roi-tbl td.alt{background:#eef5fc}
+.roi-tbl thead tr:nth-child(2) th{background:#eaf2fb}          /* 表头第二行统一底色 */
+.roi-tbl thead tr:nth-child(2) th.alt{background:#d5e5f7;color:#123a5e}  /* 与数据区列条对齐 */
 .roi-tbl tbody tr:hover td{background:#e6f1fb}
 .roi-tbl tbody tr:hover td.alt{background:#ddebf8}
 .roi-tbl tbody tr:hover td.stick{background:#dcebf9}
@@ -683,7 +685,7 @@ function renderRoi(){
       </tr>
       <tr>
         <th class="g-cost">消耗</th><th class="g-cost alt">AF 激活</th><th class="g-cost opt">激活单价</th>
-        <th class="g-pay">付费设备</th><th class="g-pay alt opt">付费单价</th><th class="g-pay">付费流水</th>
+        <th class="g-pay alt">付费设备</th><th class="g-pay opt">付费单价</th><th class="g-pay alt">付费流水</th>
         <th class="g-rev opt">广告流水</th><th class="g-rev alt">总收入</th>
       </tr></thead>`;
   const theadNarrow = `<thead class="narrow">
@@ -696,8 +698,8 @@ function renderRoi(){
       </tr>
       <tr>
         <th class="g-cost">消耗</th><th class="g-cost alt">激活</th>
-        <th class="g-pay">付费设备</th><th class="g-pay alt">付费流水</th>
-        <th class="g-rev">总收入</th>
+        <th class="g-pay alt">付费设备</th><th class="g-pay alt">付费流水</th>
+        <th class="g-rev alt">总收入</th>
       </tr></thead>`;
 
   document.getElementById('tblRoi').innerHTML =
