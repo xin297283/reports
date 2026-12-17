@@ -82,6 +82,7 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 .kpis.mini .val{font-size:1.2rem}
 .kpis.mini .lbl{font-size:.74rem}
 .kpis.mini .sub{font-size:.68rem}
+.kpis.mini .kpi{display:flex;flex-direction:column;justify-content:center;min-height:78px}
 @media(max-width:1100px){.kpis.mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 td.blank{background:transparent}
 td.today{background:#ffe9b8;color:#8a5a00;font-weight:600}
@@ -656,7 +657,7 @@ function renderRoi(){
     {lbl:'最新 ROI（各队列当前天龄）', val: roiTxt(t.roi), sub:`Day${maxAge} 以内累计 · 非同期不可比`},
   ];
   document.getElementById('roiKpis').innerHTML = rk.map(k=>
-    `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
+    `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div></div>`).join('');
 
   const roiCls = v => (v==null) ? '' : (v>=100 ? 'h-good' : v>=60 ? 'h-mid' : 'h-low');
   const rows = AF.rows.map(r=>`<tr>
