@@ -69,8 +69,8 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 .tag.warn{background:#fff7ed;color:#c2410c}
 .banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 16px;font-size:.84rem;line-height:1.6;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
 .banner b{color:#7c2d12}
-td.pending{background:#fff7ed;color:#b45309;font-weight:600;font-style:italic}
-td.pending::after{content:' *';color:#d97706}
+td.pending{background:#ffe6c7;border-radius:0;min-width:56px}
+td.pending::after{content:''}
 .tag.ok{background:#ecfdf5;color:#047857}
 .tag.pending{background:#fff7ed;color:#b45309}
 .rowinfo{font-size:.74rem;color:#94a3b8;font-weight:400}
@@ -232,7 +232,7 @@ td.pending::after{content:' *';color:#d97706}
       <li><b>时区</b>：全表统计时区为 <b>UTC+8</b>（看板固定时区），日期按 UTC+8 自然日切分；在别的时区看这份数据请按此换算。数据拉取时间 2026-12-17（UTC+8）。</li>
       <li><b>地区</b>：沿用看板口径，仅统计 HK / TW / MO。付费金额为充值流水换算 USD。</li>
       <li><b>口径</b>：本页指标统一为<b>设备口径</b>（按设备号去重）。</li>
-      <li><b>队列未到期</b>：12/12 注册队列只跑到 D5；12/11 队列缺 D7 留存。表格中橙色「待回补」与「未跑完」标签即为未到期数据，后续刷新会回补，请勿当作最终值。</li>
+      <li><b>队列未到期</b>：12/12 注册队列只跑到 D5；12/11 队列缺 D7 留存。表中橙色块即未到期的空位（<b>不是 0</b>），已跑到的自然日照常显示，后续刷新会补齐，请勿把未跑完队列的 7 日 LTV 当作最终值。</li>
       <li><b>样本量</b>：全期 1,977 台新增设备、277 台付费设备，单日付费设备 36–82 台，比例类指标波动属正常，不宜直接当大盘结论。</li>
       <li><b>不含项</b>：本页不含买量成本 / ROI（属 AppsFlyer 口径，见「千倍返还日报 · 付费 LTV/ROI」）；广告变现仅备注：全期广告观看 10,145 次、填充率 95.5%、人均 2.5 次/天，未计入付费金额。</li>
     </ul>
@@ -309,20 +309,20 @@ const statusTag = arr => {
     ? `<span class="tag ok">已跑满 到 D${full-1}</span>`
     : `<span class="tag pending">未跑完 · 只到 D${k}</span>`;
 };
-const fmtCell = (v, f) => (v==null) ? `<td class="pending" title="该日数据未到期，后续会自动回补">待回补</td>` : `<td class="num">${f(v)}</td>`;
+const fmtCell = (v, f) => (v==null) ? `<td class="pending" title="该日数据未到期，后续刷新自动回补"></td>` : `<td class="num">${f(v)}</td>`;
 
 function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel){
   const head = days.map(d=>`<th>${d}</th>`).join('');
   const rows = cohorts.map(c=>{
     const arr = cohortData[c] || [];
     const cells = days.map((_,i)=>fmtCell(arr[i]==null?null:arr[i], fmtFn)).join('');
-    return `<tr><td>${c.slice(5)} <span class="rowinfo">${sizes&&sizes[c]?fmt.i(sizes[c])+' 人':''}</span></td>${cells}<td>${statusTag(arr)}</td></tr>`;
+    return `<tr><td>${c.slice(5)} <span class="rowinfo">${sizes&&sizes[c]?fmt.i(sizes[c])+' 人':''}</span></td>${cells}</tr>`;
   }).join('');
   const overallCells = days.map((_,i)=>fmtCell(overall[i]==null?null:overall[i], fmtFn)).join('');
   document.getElementById(container).innerHTML =
-    `<table><thead><tr><th>注册日</th>${head}<th>数据完整度</th></tr></thead><tbody>${rows}
-     <tr class="total"><td>${totalLabel}</td>${overallCells}<td>${statusTag(overall)}</td></tr></tbody></table>
-     <div class="rowinfo" style="margin-top:10px">橙色「待回补」= 该注册日还没跑到那一天（数据未到期），<b>不是 0</b>；数据仍在回收，后续刷新会自动补齐。</div>`;
+    `<table><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
+     <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
+     <div class="rowinfo" style="margin-top:10px">橙色块 = 该注册日还没跑到那一天（数据未到期），<b>不是 0</b>；已跑到的自然日照常显示，剩余部分随刷新自动回补。</div>`;
 }
 
 ltvTable('tblLtvUser', D.ltvCum.cohorts, D.sizes.users, D.ltvCum.overall, LTV_DAYS, v=>fmt.m(v), '全期平均（加权）');
@@ -338,10 +338,10 @@ document.getElementById('ltvBanner').innerHTML = unfinished.length
   ? `<b>⚠ 有 ${unfinished.length} 个注册日的 7 日 LTV 还没跑完：</b>${unfinished.map(c=>{
       const a = D.ltvCum.cohorts[c]||[]; const k = lastIdx(a);
       return `${c.slice(5)}（只到 D${k}）`;
-    }).join('、')}。表格中橙色「待回补」格为未到期数据，<b>不能与已跑满的队列直接对比</b>，看结论请以「已跑满」的行为准。`
+    }).join('、')}。表中橙色块就是未到期的空位（不是 0），<b>未跑完的队列不能与已跑满的队列直接比 7 日 LTV</b>，结论请看已跑满的行。`
   : '所有注册日的 7 日数据均已跑完。';
 
-document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["橙色「待回补」= 还没跑到，不是 0", "每个注册日都要跑满 7 天才算完整。带橙色格或「未跑完 · 到 Dx」标签的队列只跑到那一天，当前数值会被低估，不能和「已满 7 天」的队列直接比 7 日 LTV。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["橙色块 = 还没跑到，不是 0", "每个注册日要跑满 7 天才算完整。有橙色块的队列只跑到那一天，当前 7 日 LTV 会被低估，不能和已跑满的队列直接比；橙色块左侧的数字都是当天已回收到位的真实值。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 const retCells = (arr) => arr.slice(1).map(v=>`<td class="num">${v==null?'-':fmt.p(v)}</td>`).join('');  /* 丢掉 D0=100% */
 document.getElementById('tblRetDev').innerHTML = `
