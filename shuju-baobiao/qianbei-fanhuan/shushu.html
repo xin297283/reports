@@ -80,6 +80,32 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 td.blank{background:transparent}
 td.today{background:#ffe9b8;color:#8a5a00;font-weight:600}
 sup.mk{font-size:.72em;color:#c2410c;font-weight:700;vertical-align:super;margin-left:1px}
+/* ---- ROI 表：列分组填色 / 斑马列 / 首列冻结 / ROI 热力 ---- */
+.tbl-scroll{overflow-x:auto;margin-top:8px;border-radius:10px}
+table.roi-tbl{min-width:1180px}
+.roi-tbl th,.roi-tbl td{padding:8px 10px}
+.roi-tbl thead th{text-align:center;font-size:.72rem;color:#3f5670;border-bottom:1px solid #e3edf6}
+.roi-tbl thead tr.grp th{font-size:.74rem;color:#1f4e79;letter-spacing:.02em;border-bottom:1px solid #dfe9f2}
+.roi-tbl tbody td:first-child,.roi-tbl thead th:first-child{position:sticky;left:0;z-index:3;background:#fff;text-align:left;box-shadow:2px 0 4px -2px rgba(15,60,100,.12)}
+.roi-tbl thead th.stick{background:#f4f8fc;z-index:4}
+.roi-tbl tbody td.stick{font-weight:600;color:#1e3a5f}
+.roi-tbl tbody tr.total td.stick{background:#eef6fd}
+.g-cost{background:#e9f2fb}
+.g-pay{background:#eef3f8}
+.g-rev{background:#e6edf5}
+.g-roi{background:#dde7f4}
+.roi-tbl td.alt{background:#fafcff}
+.roi-tbl tbody tr:hover td{background:#f2f8ff}
+.roi-tbl tbody tr:hover td.stick{background:#e9f4ff}
+td.num{font-variant-numeric:tabular-nums;font-size:.82rem}
+td.h-good{background:#e6f7ee !important;color:#0d7a45;font-weight:600}
+td.h-mid{background:#eef4fd !important;color:#1a5f9e;font-weight:600}
+td.h-low{background:#fdeeee !important;color:#b03a2e;font-weight:600}
+td.latest{box-shadow:inset 2px 0 0 #dbe6f2;font-weight:700;background:#f7fbff}
+sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
+.lg i.sw.h-good{background:#e6f7ee;border:1px solid #9fd9bb}
+.lg i.sw.h-mid{background:#eef4fd;border:1px solid #b8d4f0}
+.lg i.sw.h-low{background:#fdeeee;border:1px solid #f0bcb6}
 .lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.75rem;color:#64748b}
 .lg i.sw{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}
 .lg i.sw.today{background:#ffe9b8}
@@ -535,32 +561,61 @@ if (AF) {
   document.getElementById('roiKpis').innerHTML = rk.map(k=>
     `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
 
-  const rows = AF.rows.map(r=>`<tr>
-    <td>${r.date.slice(5)} <span class="tag">${'Day'+r.age}</span></td>
-    <td class="num">${money(r.cost)}</td>
-    <td class="num">${fmt.i(r.act)}</td>
-    <td class="num">${money(r.cpi)}</td>
-    <td class="num">${fmt.i(r.payers)}</td>
-    <td class="num">${money(r.cost/(r.payers||1))}</td>
-    <td class="num">${money(r.payRev)}</td>
-    <td class="num">${money(r.adRev)}</td>
-    <td class="num">${money(r.totalRev)}</td>
-    <td class="num">${roiTxt(atAge(r,0))}</td>
-    <td class="num">${roiTxt(atAge(r,1))}</td>
-    <td class="num">${roiTxt(atAge(r,3))}</td>
-    <td class="num">${roiTxt(atAge(r,7))}</td>
-    <td class="num"><b>${roiTxt(r.roi)}</b></td></tr>`).join('');
+  const roiCls = v => (v==null) ? '' : (v>=100 ? 'h-good' : v>=60 ? 'h-mid' : 'h-low');
+  const cell = (cls, val, extra='') => `<td class="${cls}${extra}">${val}</td>`;
+  const rows = AF.rows.map(r=>{
+    const alt = i => (i%2 ? ' alt' : '');
+    return `<tr>
+      <td class="stick">${r.date.slice(5)} <span class="tag">${'Day'+r.age}</span></td>
+      <td class="num">${money(r.cost)}</td>
+      <td class="num alt">${fmt.i(r.act)}</td>
+      <td class="num">${money(r.cpi)}</td>
+      <td class="num alt">${fmt.i(r.payers)}</td>
+      <td class="num">${money(r.cost/(r.payers||1))}</td>
+      <td class="num alt">${money(r.payRev)}</td>
+      <td class="num">${money(r.adRev)}</td>
+      <td class="num alt">${money(r.totalRev)}</td>
+      <td class="num ${roiCls(atAge(r,0))}">${roiTxt(atAge(r,0))}</td>
+      <td class="num ${roiCls(atAge(r,1))} alt">${roiTxt(atAge(r,1))}</td>
+      <td class="num ${roiCls(atAge(r,3))}">${roiTxt(atAge(r,3))}</td>
+      <td class="num ${roiCls(atAge(r,7))} alt">${roiTxt(atAge(r,7))}</td>
+      <td class="num latest">${roiTxt(r.roi)}</td></tr>`;
+  }).join('');
 
   document.getElementById('tblRoi').innerHTML =
-    `<table><thead><tr><th>安装日</th><th>消耗</th><th>AF 激活</th><th>激活单价</th><th>付费设备</th><th>付费单价</th>
-      <th>付费流水</th><th>广告流水</th><th>总收入</th><th>D0 ROI</th><th>D1 ROI</th><th>D3 ROI</th><th>D7 ROI</th><th>最新 ROI</th></tr></thead>
-     <tbody>${rows}
-      <tr class="total"><td>全期合计</td><td class="num">${money(t.cost)}</td><td class="num">${fmt.i(t.act)}</td>
-      <td class="num">${money(t.cpi)}</td><td class="num">${fmt.i(t.payers)}</td><td class="num">${money(t.cost/(t.payers||1))}</td>
-      <td class="num">${money(t.payRev)}</td><td class="num">${money(t.adRev)}</td><td class="num">${money(t.totalRev)}</td>
-      <td class="num">${roiTxt(w[0])}</td><td class="num">${roiTxt(w[1])}</td><td class="num">${roiTxt(w[3])}</td><td class="num">${roiTxt(w[7])}</td>
-      <td class="num"><b>${roiTxt(t.roi)}</b></td></tr></tbody></table>
-     <div class="rowinfo" style="margin-top:8px">「Day N」= 该批用户已经跑满的天龄；D0/D1/D3/D7 为累计到该天龄的 ROI，晚注册的队列天数不够时显示 —。付费口径为 AF 设备口径，与数数口径（277 台）不同，属于两套统计源。</div>`;
+    `<div class="tbl-scroll"><table class="roi-tbl">
+      <thead>
+        <tr class="grp">
+          <th class="stick" rowspan="2">安装日</th>
+          <th colspan="3" class="g-cost">投放成本</th>
+          <th colspan="3" class="g-pay">付费表现</th>
+          <th colspan="2" class="g-rev">收入</th>
+          <th colspan="5" class="g-roi">累计 ROI</th>
+        </tr>
+        <tr>
+          <th class="g-cost">消耗</th><th class="g-cost alt">AF 激活</th><th class="g-cost">激活单价</th>
+          <th class="g-pay">付费设备</th><th class="g-pay alt">付费单价</th><th class="g-pay">付费流水</th>
+          <th class="g-rev">广告流水</th><th class="g-rev alt">总收入</th>
+          <th class="g-roi">D0</th><th class="g-roi alt">D1</th><th class="g-roi">D3</th><th class="g-roi alt">D7</th><th class="g-roi">最新</th>
+        </tr>
+      </thead>
+      <tbody>${rows}
+        <tr class="total">
+          <td class="stick">全期合计</td>
+          <td class="num">${money(t.cost)}</td><td class="num alt">${fmt.i(t.act)}</td><td class="num">${money(t.cpi)}</td>
+          <td class="num alt">${fmt.i(t.payers)}</td><td class="num">${money(t.cost/(t.payers||1))}</td>
+          <td class="num alt">${money(t.payRev)}</td><td class="num">${money(t.adRev)}</td><td class="num alt">${money(t.totalRev)}</td>
+          <td class="num">${roiTxt(w[0])}</td><td class="num alt">${roiTxt(w[1])}</td><td class="num">${roiTxt(w[3])}</td>
+          <td class="num alt">${roiTxt(w[7])}<sup class="d7n">*</sup></td><td class="num latest"><b>${roiTxt(t.roi)}</b></td></tr>
+      </tbody></table></div>
+     <div class="lg">
+       <span><i class="sw h-good"></i>ROI ≥ 100%（已回本）</span>
+       <span><i class="sw h-mid"></i>60–100%</span>
+       <span><i class="sw h-low"></i>&lt; 60%</span>
+       <span>颜色只标 D0/D1/D3/D7（同天龄可比）；「最新」列各队列天龄不同，不着色</span>
+       <span><b>*</b> 合计行的 D7 只含已跑到 D7 的队列</span>
+     </div>
+     <div class="rowinfo" style="margin-top:8px">「Day N」= 该批用户已经跑满的天龄；晚注册的队列天数不够时显示 —。付费口径为 AF 设备口径，与数数口径（277 台）不同，属两套统计源。</div>`;
 
   document.getElementById('roiNotes').innerHTML = [["分母永远是「这批人的买量成本」", "看 12/12，就把 12/12 当天为这批用户花掉的钱作为唯一分母；分子是这批人此后产生的全部收入（充值 + 广告）。所以「D3 ROI」= 12/12–12/14 三天收入 ÷ 12/12 消耗，「最新 ROI」= 从安装日到当前的总收入 ÷ 同一笔消耗。"], ["天数没跑满的队列要横着看", "12/12 的队列只跑到 Day4、12/11 只到 Day5，它们的「最新 ROI」天然低于 12/07（Day9）。要比投放质量，得比同一天龄：比如各队列的 D3 ROI（现在 12/12 是 43.9%，12/07 是 113.2%）。"], ["消耗表更新后 ROI 会整体重算", "现在用的是已确认投放日报（合计 $7,458.46）。投放部门给到新表后，按「安装日 + 计划」同口径替换消耗，收入和 ROI 全部重算；届时这里的 D0/D3/D7 会跟着变。"], ["还缺的指标", "旧汇报里的 eCPM 需要广告曝光数据，AF 这条链路没有，所以不在表里；如果需要，可以从变现后台的曝光表补一列。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
@@ -570,7 +625,7 @@ if (AF) {
       {label:'D0 ROI', data:AF.rows.map(r=>atAge(r,0)), backgroundColor:'rgba(56,198,224,.85)', borderRadius:5},
       {label:'D1 ROI', data:AF.rows.map(r=>atAge(r,1)), backgroundColor:'rgba(31,116,201,.85)', borderRadius:5},
       {label:'D3 ROI', data:AF.rows.map(r=>atAge(r,3)), backgroundColor:'rgba(15,76,134,.85)', borderRadius:5},
-      {label:'最新 ROI', data:AF.rows.map(r=>r.roi), backgroundColor:'rgba(242,161,84,.9)', borderRadius:5}
+      {label:'最新 ROI', data:AF.rows.map(r=>r.roi), backgroundColor:'rgba(13,47,79,.92)', borderRadius:5}
     ]},
     options:{...baseOpts, scales:{y:{beginAtZero:true, title:{display:true,text:'ROI %'}, ticks:{callback:v=>v+'%'}, grid:{color:'#f1f5f9'}}, x:{grid:{display:false}}}}});
 }
