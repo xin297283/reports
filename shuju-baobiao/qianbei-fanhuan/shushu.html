@@ -102,6 +102,15 @@ td.h-good{background:#e6f7ee !important;color:#0d7a45;font-weight:600}
 td.h-mid{background:#eef4fd !important;color:#1a5f9e;font-weight:600}
 td.h-low{background:#fdeeee !important;color:#b03a2e;font-weight:600}
 td.latest{box-shadow:inset 2px 0 0 #dbe6f2;font-weight:700;background:#f7fbff}
+thead.narrow{display:none}
+@media(max-width:980px){
+  table.roi-tbl{min-width:560px}
+  .roi-tbl .opt{display:none}
+  .roi-tbl thead.wide{display:none}
+  .roi-tbl thead.narrow{display:table-header-group}
+  .roi-tbl th,.roi-tbl td{padding:7px 7px;font-size:.76rem}
+  .roi-tbl thead th{font-size:.68rem}
+}
 sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
 .lg i.sw.h-good{background:#e6f7ee;border:1px solid #9fd9bb}
 .lg i.sw.h-mid{background:#eef4fd;border:1px solid #b8d4f0}
@@ -569,11 +578,11 @@ if (AF) {
       <td class="stick">${r.date.slice(5)} <span class="tag">${'Day'+r.age}</span></td>
       <td class="num">${money(r.cost)}</td>
       <td class="num alt">${fmt.i(r.act)}</td>
-      <td class="num">${money(r.cpi)}</td>
+      <td class="num opt">${money(r.cpi)}</td>
       <td class="num alt">${fmt.i(r.payers)}</td>
-      <td class="num">${money(r.cost/(r.payers||1))}</td>
+      <td class="num opt">${money(r.cost/(r.payers||1))}</td>
       <td class="num alt">${money(r.payRev)}</td>
-      <td class="num">${money(r.adRev)}</td>
+      <td class="num opt">${money(r.adRev)}</td>
       <td class="num alt">${money(r.totalRev)}</td>
       <td class="num ${roiCls(atAge(r,0))}">${roiTxt(atAge(r,0))}</td>
       <td class="num ${roiCls(atAge(r,1))} alt">${roiTxt(atAge(r,1))}</td>
@@ -582,9 +591,7 @@ if (AF) {
       <td class="num latest">${roiTxt(r.roi)}</td></tr>`;
   }).join('');
 
-  document.getElementById('tblRoi').innerHTML =
-    `<div class="tbl-scroll"><table class="roi-tbl">
-      <thead>
+  const theadWide = `<thead class="wide">
         <tr class="grp">
           <th class="stick" rowspan="2">安装日</th>
           <th colspan="3" class="g-cost">投放成本</th>
@@ -593,18 +600,38 @@ if (AF) {
           <th colspan="5" class="g-roi">累计 ROI</th>
         </tr>
         <tr>
-          <th class="g-cost">消耗</th><th class="g-cost alt">AF 激活</th><th class="g-cost">激活单价</th>
-          <th class="g-pay">付费设备</th><th class="g-pay alt">付费单价</th><th class="g-pay">付费流水</th>
-          <th class="g-rev">广告流水</th><th class="g-rev alt">总收入</th>
+          <th class="g-cost">消耗</th><th class="g-cost alt">AF 激活</th><th class="g-cost opt">激活单价</th>
+          <th class="g-pay">付费设备</th><th class="g-pay alt opt">付费单价</th><th class="g-pay">付费流水</th>
+          <th class="g-rev opt">广告流水</th><th class="g-rev alt">总收入</th>
           <th class="g-roi">D0</th><th class="g-roi alt">D1</th><th class="g-roi">D3</th><th class="g-roi alt">D7</th><th class="g-roi">最新</th>
         </tr>
+      </thead>`;
+  const theadNarrow = `<thead class="narrow">
+        <tr class="grp">
+          <th class="stick" rowspan="2">安装日</th>
+          <th colspan="2" class="g-cost">投放成本</th>
+          <th colspan="2" class="g-pay">付费</th>
+          <th colspan="1" class="g-rev">收入</th>
+          <th colspan="5" class="g-roi">累计 ROI</th>
+        </tr>
+        <tr>
+          <th class="g-cost">消耗</th><th class="g-cost alt">激活</th>
+          <th class="g-pay">付费设备</th><th class="g-pay alt">付费流水</th>
+          <th class="g-rev">总收入</th>
+          <th class="g-roi">D0</th><th class="g-roi alt">D1</th><th class="g-roi">D3</th><th class="g-roi alt">D7</th><th class="g-roi">最新</th>
+        </tr>
+      </thead>`;
+
+  document.getElementById('tblRoi').innerHTML =
+    `<div class="tbl-scroll"><table class="roi-tbl">
+      ${theadWide}${theadNarrow}
       </thead>
       <tbody>${rows}
         <tr class="total">
           <td class="stick">全期合计</td>
-          <td class="num">${money(t.cost)}</td><td class="num alt">${fmt.i(t.act)}</td><td class="num">${money(t.cpi)}</td>
-          <td class="num alt">${fmt.i(t.payers)}</td><td class="num">${money(t.cost/(t.payers||1))}</td>
-          <td class="num alt">${money(t.payRev)}</td><td class="num">${money(t.adRev)}</td><td class="num alt">${money(t.totalRev)}</td>
+          <td class="num">${money(t.cost)}</td><td class="num alt">${fmt.i(t.act)}</td><td class="num opt">${money(t.cpi)}</td>
+          <td class="num alt">${fmt.i(t.payers)}</td><td class="num opt">${money(t.cost/(t.payers||1))}</td>
+          <td class="num alt">${money(t.payRev)}</td><td class="num opt">${money(t.adRev)}</td><td class="num alt">${money(t.totalRev)}</td>
           <td class="num">${roiTxt(w[0])}</td><td class="num alt">${roiTxt(w[1])}</td><td class="num">${roiTxt(w[3])}</td>
           <td class="num alt">${roiTxt(w[7])}<sup class="d7n">*</sup></td><td class="num latest"><b>${roiTxt(t.roi)}</b></td></tr>
       </tbody></table></div>
