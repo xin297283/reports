@@ -101,10 +101,10 @@ table.roi-tbl{min-width:1180px}
 .g-pay{background:#eef3f8}
 .g-rev{background:#e6edf5}
 .g-roi{background:#dde7f4}
-/* 隔行填色：一行填、一行不填 */
-.roi-tbl tbody tr:nth-child(odd) td{background:#f4f9fe}
-.roi-tbl tbody tr:nth-child(odd) td.stick{background:#e9f2fa}
-.roi-tbl tbody tr:hover td{background:#e6f2fd}
+/* 隔列填色：一列填、一列不填（浅蓝底，跟随背景色系） */
+.roi-tbl td.alt{background:#eef5fc}
+.roi-tbl tbody tr:hover td{background:#e6f1fb}
+.roi-tbl tbody tr:hover td.alt{background:#ddebf8}
 .roi-tbl tbody tr:hover td.stick{background:#dcebf9}
 td.num{font-variant-numeric:tabular-nums;font-size:.82rem}
 td.h-good{background:#e6f7ee !important;color:#0d7a45;font-weight:600}
@@ -664,13 +664,13 @@ function renderRoi(){
   const rows = AF.rows.map(r=>`<tr>
       <td class="stick">${r.date.slice(5)} <span class="tag">Day${r.age}</span></td>
       <td class="num">${money(r.cost)}</td>
-      <td class="num">${fmt.i(r.act)}</td>
+      <td class="num alt">${fmt.i(r.act)}</td>
       <td class="num opt">${money(r.cpi)}</td>
-      <td class="num">${fmt.i(r.payers)}</td>
+      <td class="num alt">${fmt.i(r.payers)}</td>
       <td class="num opt">${money(r.cost/(r.payers||1))}</td>
-      <td class="num">${money(r.payRev)}</td>
+      <td class="num alt">${money(r.payRev)}</td>
       <td class="num opt">${money(r.adRev)}</td>
-      <td class="num">${money(r.totalRev)}</td>
+      <td class="num alt">${money(r.totalRev)}</td>
       <td class="num latest ${roiCls(r.roi)}">${roiTxt(r.roi)}</td></tr>`).join('');
 
   const theadWide = `<thead class="wide">
@@ -706,9 +706,9 @@ function renderRoi(){
       <tbody>${rows}
         <tr class="total">
           <td class="stick">全期合计</td>
-          <td class="num">${money(t.cost)}</td><td class="num">${fmt.i(t.act)}</td><td class="num opt">${money(t.cpi)}</td>
-          <td class="num">${fmt.i(t.payers)}</td><td class="num opt">${money(t.cost/(t.payers||1))}</td>
-          <td class="num">${money(t.payRev)}</td><td class="num opt">${money(t.adRev)}</td><td class="num">${money(t.totalRev)}</td>
+          <td class="num">${money(t.cost)}</td><td class="num alt">${fmt.i(t.act)}</td><td class="num opt">${money(t.cpi)}</td>
+          <td class="num alt">${fmt.i(t.payers)}</td><td class="num opt">${money(t.cost/(t.payers||1))}</td>
+          <td class="num alt">${money(t.payRev)}</td><td class="num opt">${money(t.adRev)}</td><td class="num alt">${money(t.totalRev)}</td>
           <td class="num latest ${roiCls(t.roi)}"><b>${roiTxt(t.roi)}</b></td></tr>
       </tbody></table></div>
      <div class="lg">
