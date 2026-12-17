@@ -179,7 +179,7 @@ td.pending::after{content:' *';color:#d97706}
 
   <div class="pane" id="pane-retain">
     <div class="section">
-      <div class="section-title">留存曲线对比 <span class="hint">D0–D7，新增设备 / 新增角色 / 新增付费设备</span></div>
+      <div class="section-title">留存曲线对比 <span class="hint">D0–D7，新增设备 vs 新增付费设备（新增角色曲线与设备几乎重合，D1 34.6% vs 34.3%，未单独画线）</span></div>
       <div class="chart-box tall"><canvas id="c6"></canvas></div>
     </div>
     <div class="grid2">
@@ -362,8 +362,19 @@ document.getElementById('tblPlayers').innerHTML = `
 <td class="num">${fmt.p(D.topPlayers.reduce((s,p)=>s+p.amount,0)/D.kpi.amount*100)}</td></tr></tbody></table>`;
 
 /* ---------- 图表 ---------- */
-const CHARTS = {};
-function mk(id, cfg){ CHARTS[id] = new Chart(document.getElementById(id), cfg); return CHARTS[id]; }
+const CHARTS = {};      // 已创建的图表
+const PENDING = {};     // 已声明但所在标签页还没显示过的图表配置
+function mk(id, cfg){ PENDING[id] = cfg; return null; }   // 隐藏标签页里创建图表会得到 0 尺寸，改为可见时创建
+function ensureCharts(paneId){
+  const pane = document.getElementById(paneId);
+  if(!pane) return;
+  pane.querySelectorAll('canvas').forEach(cv=>{
+    const id = cv.id;
+    if(CHARTS[id]){ try{ CHARTS[id].resize(); }catch(e){} return; }
+    if(!PENDING[id]) return;
+    try{ CHARTS[id] = new Chart(cv, PENDING[id]); delete PENDING[id]; }catch(e){ console.error('chart', id, e); }
+  });
+}
 Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
 Chart.defaults.font.size = 11;
 Chart.defaults.color = '#64748b';
@@ -388,6 +399,13 @@ mk('c2', {type:'bar',
     {type:'line', label:'付费设备', data:D.daily.map(d=>d.payers), borderColor:C.teal, backgroundColor:C.teal, borderWidth:2, borderDash:[5,3], tension:.3, pointRadius:3}
   ]},
   options:{...baseOpts, scales:{y:{beginAtZero:true, grid:{color:'#f1f5f9'}}}}});
+
+mk('c6', {type:'line',
+  data:{labels:['D0','D1','D2','D3','D4','D5','D6','D7'], datasets:[
+    {label:'新增付费设备', data:D.retPayers.overall, borderColor:C.teal, backgroundColor:'rgba(22,163,148,.14)', fill:true, borderWidth:3, tension:.3, pointRadius:4},
+    {label:'新增设备（全体）', data:D.retDevices.overall, borderColor:C.slate, borderWidth:2, borderDash:[5,3], tension:.3, pointRadius:3}
+  ]},
+  options:{...baseOpts, scales:{y:{beginAtZero:true, max:100, title:{display:true,text:'留存率 %'}, ticks:{callback:v=>v+'%'}, grid:{color:'#f1f5f9'}}}}});
 
 const topPacks = D.packs.slice(0,12);
 mk('c7', {type:'bar',
@@ -421,14 +439,15 @@ mk('c10', {type:'bar',
 function resizeAll(){
   Object.values(CHARTS).forEach(c=>{ try{ c.resize(); }catch(e){} });
 }
+ensureCharts('pane-overview');
 document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
   document.getElementById('pane-'+b.dataset.tab).classList.add('active');
-  const pane = document.getElementById('pane-'+b.dataset.tab);
-  const fix = ()=>Object.entries(CHARTS).forEach(([id,c])=>{ if(pane.contains(document.getElementById(id))){ try{ c.resize(); }catch(e){} } });
-  requestAnimationFrame(fix); setTimeout(fix, 80);
+  const pid = 'pane-'+b.dataset.tab;
+  const fix = ()=>ensureCharts(pid);
+  requestAnimationFrame(fix); setTimeout(fix, 120); setTimeout(fix, 400);
 }));
 window.addEventListener('resize', ()=>{ clearTimeout(window.__rz); window.__rz=setTimeout(resizeAll,120); });
 document.getElementById('chipTime').textContent = '数据拉取：2026-12-17';
