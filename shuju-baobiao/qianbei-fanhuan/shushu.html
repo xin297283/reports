@@ -103,8 +103,11 @@ table.roi-tbl{min-width:1180px}
 .g-roi{background:#dde7f4}
 /* 隔列填色：一列填、一列不填（浅蓝底，跟随背景色系） */
 .roi-tbl td.alt{background:#eef5fc}
-.roi-tbl thead tr:nth-child(2) th{background:#eaf2fb}          /* 表头第二行统一底色 */
-.roi-tbl thead tr:nth-child(2) th.alt{background:#d5e5f7;color:#123a5e}  /* 与数据区列条对齐 */
+/* 表头与数据区同色：白列=白，条列=条，分组标题=安装日同色 */
+.roi-tbl thead th{background:#fff;color:#1f4e79}
+.roi-tbl thead th.alt{background:#eef5fc;color:#16456f}
+.roi-tbl thead tr:first-child th{background:#f4f8fc}      /* 分组标题＝安装日底色 */
+.roi-tbl thead th.g-roi{background:#f4f8fc;color:#1f4e79}
 .roi-tbl tbody tr:hover td{background:#e6f1fb}
 .roi-tbl tbody tr:hover td.alt{background:#ddebf8}
 .roi-tbl tbody tr:hover td.stick{background:#dcebf9}
