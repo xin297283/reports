@@ -69,12 +69,13 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 .tag.warn{background:#fff7ed;color:#c2410c}
 .banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 16px;font-size:.84rem;line-height:1.6;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
 .banner b{color:#7c2d12}
-td.pending{background:#ffe6c7;border-radius:0;min-width:56px}
-td.today{background:#fff8e1;color:#a46a00;font-style:italic;border-bottom:1px dashed #e0b25a}
+td.blank{background:transparent}
+td.today{background:#ffe9b8;color:#8a5a00;font-weight:600}
+sup.mk{font-size:.72em;color:#c2410c;font-weight:700;vertical-align:super;margin-left:1px}
 .lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.75rem;color:#64748b}
 .lg i.sw{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}
-.lg i.sw.today{background:#fff8e1;border-bottom:1px dashed #e0b25a}
-.lg i.sw.pending{background:#ffe6c7}
+.lg i.sw.today{background:#ffe9b8}
+.lg i.sw.blank{background:#fff;border:1px solid #dbe6f0}
 .tag.ok{background:#ecfdf5;color:#047857}
 .tag.pending{background:#fff7ed;color:#b45309}
 .rowinfo{font-size:.74rem;color:#94a3b8;font-weight:400}
@@ -248,7 +249,8 @@ td.today{background:#fff8e1;color:#a46a00;font-style:italic;border-bottom:1px da
       <li><b>时区</b>：全表统计时区为 <b>UTC+8</b>（看板固定时区），日期按 UTC+8 自然日切分；在别的时区看这份数据请按此换算。数据拉取时间 2026-12-17（UTC+8）。</li>
       <li><b>地区</b>：沿用看板口径，仅统计 HK / TW / MO。付费金额为充值流水换算 USD。</li>
       <li><b>口径</b>：本页指标统一为<b>设备口径</b>（按设备号去重）。</li>
-      <li><b>未跑完的两种状态</b>：① <b>浅黄斜体</b> = 数据拉取日 2026-12-17 当天，事件还在回收，数值已经出来但会继续上涨（12-11 的 D6、12-12 的 D5 属此列）；② <b>橙色块</b> = 这一天还没到（未到期，不是 0）。当前真正跑满 7 天的是 12-07～12-10 四个队列，跨队列比 7 日 LTV 请以它们为准。</li>
+      <li><b>未跑完的两种状态</b>：① <b>浅黄底</b> = 数据拉取日 2026-12-17 当天，事件还在回收，数值已经出来但会继续上涨（12-11 的 D6、12-12 的 D5 属此列）；② <b>空白格</b> = 这一天还没到，暂无数据。当前真正跑满 7 天的是 12-07～12-10 四个队列，跨队列比 7 日 LTV 请以它们为准。</li>
+      <li><b>「全期平均（加权）」行</b>：数值直接取数数看板「付费及LTV」报表的 Overview 汇总行（按队列人数加权），本页未做二次加工；当某一列包含未跑完/未到期的天数时，该数字右上角标 <b>*</b>，表示它会随数据回收继续变化。</li>
       <li><b>样本量</b>：全期 1,977 台新增设备、277 台付费设备，单日付费设备 36–82 台，比例类指标波动属正常，不宜直接当大盘结论。</li>
       <li><b>不含项</b>：本页不含买量成本 / ROI（属 AppsFlyer 口径，见「千倍返还日报 · 付费 LTV/ROI」）；广告变现仅备注：全期广告观看 10,145 次、填充率 95.5%、人均 2.5 次/天，未计入付费金额。</li>
     </ul>
@@ -332,8 +334,8 @@ const statusTag = arr => {
 };
 const fmtCell = (v, f, cohort, i) => {
   const iso = cohort ? dayISO(cohort, i) : null;
-  if (v==null) return `<td class="pending" title="这一天的数据还没到期（${iso||''}），后续刷新自动补上"></td>`;
-  if (iso && iso === PULL_DATE) return `<td class="num today" title="今天（${PULL_DATE}）的数据还在回收，未跑完，后续会继续上涨">${f(v)}</td>`;
+  if (v==null) return `<td class="blank" title="这一天还没到（${iso||''}），暂无数据"></td>`;
+  if (iso && iso === PULL_DATE) return `<td class="num today" title="今天（${PULL_DATE}）的数据还在回收、未跑完，后续会继续上涨">${f(v)}</td>`;
   return `<td class="num">${f(v)}</td>`;
 };
 
@@ -344,14 +346,20 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
     const cells = days.map((_,i)=>fmtCell(arr[i]==null?null:arr[i], fmtFn, c, i)).join('');
     return `<tr><td>${c.slice(5)} <span class="rowinfo">${sizes&&sizes[c]?fmt.i(sizes[c])+' 人':''}</span></td>${cells}</tr>`;
   }).join('');
-  const overallCells = days.map((_,i)=>fmtCell(overall[i]==null?null:overall[i], fmtFn)).join('');
+  const colMarked = days.map((_,i)=>cohorts.some(c=>dayISO(c,i) >= PULL_DATE));
+  const overallCells = days.map((_,i)=>{
+    const v = overall[i];
+    if (v==null) return `<td class="blank"></td>`;
+    return `<td class="num">${fmtFn(v)}${colMarked[i] ? '<sup class="mk" title="该列含未跑完（今天）或未到期的数据，加权值会随刷新变化">*</sup>' : ''}</td>`;
+  }).join('');
   document.getElementById(container).innerHTML =
     `<table><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
      <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
      <div class="scroll-hint">← 左右滑动表格可查看全部日期 →</div>
      <div class="lg">
-       <span><i class="sw today"></i>浅黄斜体 = <b>今天（${PULL_DATE}）当天的数据还在回收、未跑完</b>，数值会继续上涨</span>
-       <span><i class="sw pending"></i>橙色块 = 这一天还没到（未到期），<b>不是 0</b></span>
+       <span><i class="sw today"></i>浅黄底 = <b>今天（${PULL_DATE}）当天，数据未跑完</b>，数值已出、还会继续涨</span>
+       <span><i class="sw blank"></i>空白格 = 这一天还没到，暂无数据</span>
+       <span><b>*</b> = 加权行该列含未跑完/未到期天数，会随刷新变化</span>
      </div>`;
 }
 
@@ -375,11 +383,11 @@ const desc = c => {
 };
 document.getElementById('ltvBanner').innerHTML =
   `<b>观察窗口截至 ${PULL_DATE}（UTC+8）：</b>`
-  + (partialRows.length ? `${partialRows.map(desc).join('、')} 正好是<b>今天当天</b>，这一天还没跑完（浅黄斜体，数据还在回收，会继续上涨）；` : '')
-  + (futureRows.length ? `${futureRows.map(c=>c.slice(5)).join('、')} 还有没到期的天（橙色块）。` : '')
+  + (partialRows.length ? `${partialRows.map(desc).join('、')} 正好是<b>今天当天</b>，这一天还没跑完（表中浅黄底，数值已出、还会继续涨）；` : '')
+  + (futureRows.length ? `${futureRows.map(c=>c.slice(5)).join('、')} 还有没到期的天（表格里留空白）。` : '')
   + (completeRows.length ? `横向比较 7 日 LTV，请以 ${completeRows.length} 个已跑满的队列（${completeRows.map(c=>c.slice(5)).join('、')}）为准。` : '');
 
-document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["两种浅色底分别是两种「没跑完」", "浅黄斜体 = 今天（12-17）当天，数据还在回收，数值已经算出来但还会涨；橙色块 = 这一天还没到，暂时没有数（不是 0）。要横向比 7 日 LTV，只比全绿的那几行。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["浅黄底 = 今天当天的数，还在涨；空白 = 还没到那天", "浅黄底的格子是 2026-12-17 当天，事件还在回收，数值已经出来但会继续变高；空白格是这一天还没到，暂时没有数。要横向比 7 日 LTV，只比浅黄以外的行。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 const retCells = (arr) => arr.slice(1).map(v=>`<td class="num">${v==null?'-':fmt.p(v)}</td>`).join('');  /* 丢掉 D0=100% */
 document.getElementById('tblRetDev').innerHTML = `
