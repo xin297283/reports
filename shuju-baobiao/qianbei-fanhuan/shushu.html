@@ -350,7 +350,7 @@ const cohorts = Object.keys(D.ltvCum.cohorts).sort();
 
 /* ---------- KPI ---------- */
 const kpis = [
-  {lbl:'累计付费金额', cls:'hl', val: fmt.m(D.kpi.amount), sub:`6 天 · 日均 ${fmt.m(D.kpi.amount/6)}`},
+  {lbl:'累计付费金额', cls:'hl', val: fmt.m(D.kpi.amount), sub:`12/07–12/12 · 日均 ${fmt.m(D.kpi.amount/6)}`},
   {lbl:'付费设备', val: fmt.i(D.kpi.payersDevices)+' <small>台</small>', sub:`日均 ${(D.kpi.payersDevices/6).toFixed(0)} 台 · 付费 879 笔`},
   {lbl:'累计付费率', val: fmt.p(D.kpi.payRateDevices), sub:`新增设备 ${fmt.i(D.kpi.newDevices)}<span class="nw"> · 首日付费率 11.4%</span>`},
   {lbl:'累计 ARPPU', val: fmt.m(D.kpi.arppu), sub:`ARPU ${fmt.m(D.kpi.arpuNew)} / 新增设备`},
