@@ -70,7 +70,11 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 .banner{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 16px;font-size:.84rem;line-height:1.6;margin-bottom:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
 .banner b{color:#7c2d12}
 td.pending{background:#ffe6c7;border-radius:0;min-width:56px}
-td.pending::after{content:''}
+td.today{background:#fff8e1;color:#a46a00;font-style:italic;border-bottom:1px dashed #e0b25a}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.75rem;color:#64748b}
+.lg i.sw{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle;border-radius:2px}
+.lg i.sw.today{background:#fff8e1;border-bottom:1px dashed #e0b25a}
+.lg i.sw.pending{background:#ffe6c7}
 .tag.ok{background:#ecfdf5;color:#047857}
 .tag.pending{background:#fff7ed;color:#b45309}
 .rowinfo{font-size:.74rem;color:#94a3b8;font-weight:400}
@@ -244,7 +248,7 @@ td.pending::after{content:''}
       <li><b>时区</b>：全表统计时区为 <b>UTC+8</b>（看板固定时区），日期按 UTC+8 自然日切分；在别的时区看这份数据请按此换算。数据拉取时间 2026-12-17（UTC+8）。</li>
       <li><b>地区</b>：沿用看板口径，仅统计 HK / TW / MO。付费金额为充值流水换算 USD。</li>
       <li><b>口径</b>：本页指标统一为<b>设备口径</b>（按设备号去重）。</li>
-      <li><b>队列未到期</b>：12/12 注册队列只跑到 D5；12/11 队列缺 D7 留存。表中橙色块即未到期的空位（<b>不是 0</b>），已跑到的自然日照常显示，后续刷新会补齐，请勿把未跑完队列的 7 日 LTV 当作最终值。</li>
+      <li><b>未跑完的两种状态</b>：① <b>浅黄斜体</b> = 数据拉取日 2026-12-17 当天，事件还在回收，数值已经出来但会继续上涨（12-11 的 D6、12-12 的 D5 属此列）；② <b>橙色块</b> = 这一天还没到（未到期，不是 0）。当前真正跑满 7 天的是 12-07～12-10 四个队列，跨队列比 7 日 LTV 请以它们为准。</li>
       <li><b>样本量</b>：全期 1,977 台新增设备、277 台付费设备，单日付费设备 36–82 台，比例类指标波动属正常，不宜直接当大盘结论。</li>
       <li><b>不含项</b>：本页不含买量成本 / ROI（属 AppsFlyer 口径，见「千倍返还日报 · 付费 LTV/ROI」）；广告变现仅备注：全期广告观看 10,145 次、填充率 95.5%、人均 2.5 次/天，未计入付费金额。</li>
     </ul>
@@ -293,7 +297,7 @@ document.getElementById('kpis').innerHTML = kpis.map(k=>
   `<div class="kpi ${k.cls||''}"><div class="lbl">${k.lbl}</div><div class="val">${k.val}</div><div class="sub">${k.sub}</div></div>`).join('');
 
 /* ---------- 结论 ---------- */
-document.getElementById('insights').innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色，累计付费 <b>$4,811.21</b>（日均 $801.87），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$17.37</b>。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.64</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.64，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.91</b>（D0 $10.12）。分注册日看，12/07 cohort 最高 $3.40，12/08 $2.77，12/12 只有 D0–D5 累计 $1.19（未到期）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.7 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.9%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+document.getElementById('insights').innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色，累计付费 <b>$4,811.21</b>（日均 $801.87），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$17.37</b>。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.64</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.64，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.91</b>（D0 $10.12）。分注册日看，12/07 队列最高 $3.40，12/08 $2.77，12/12 队列到 D5 累计 $1.19（D5 是今天、还没跑完）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.7 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.9%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 document.getElementById('retNotes').innerHTML = [["付费玩家留得住，是这批数据里最稳的信号", "付费设备 D1 75.3% / D7 26.1%，全体设备只有 D1 34.3% / D7 7.0%。也就是说：拿到付费的玩家，第 7 天还有四分之一在玩；没付费的玩家第 7 天只剩 7%。"], ["留存曲线整体靠 12/08–12/09 的 cohort 撑住", "12/08 设备 D7 8.5%、12/09 7.9%，明显高于 12/07 的 4.6%；12/07 是开测首日（含大量试玩/无效流量），不代表正常买量质量。"], ["累计付费率随天数持续抬升", "全期累计付费率 D0 11.4% → D3 13.5% → D6 13.9%，付费人数增长主要来自老玩家复购与少量长尾转化，不是新玩家首日爆发。"], ["付费设备样本小，别过度解读单日波动", "每批 cohort 的付费设备只有 11–69 台，D7 留存 ±1 台就是 2–9 个百分点，建议看 6 批合计的趋势，而不是单批。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 /* ---------- 表格 ---------- */
@@ -313,6 +317,11 @@ document.getElementById('tblDaily').innerHTML = `
 
 /* ---- LTV / 累计付费率：表格化 + 未跑完标识 ---- */
 const LTV_DAYS = ['D0','D1','D2','D3','D4','D5','D6'];
+const PULL_DATE = '2026-12-17';           // 数据拉取日：这一天的数据还在回收，标为「今日未跑完」
+const dayISO = (cohort, i) => {
+  const d = new Date(cohort + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i);
+  return d.toISOString().slice(0,10);
+};
 const PR_DAYS  = ['D0','D1','D2','D3','D4','D5','D6','D7'];
 const lastIdx = arr => { let k=-1; arr.forEach((v,i)=>{ if(v!=null) k=i; }); return k; };
 const statusTag = arr => {
@@ -321,13 +330,18 @@ const statusTag = arr => {
     ? `<span class="tag ok">已跑满 到 D${full-1}</span>`
     : `<span class="tag pending">未跑完 · 只到 D${k}</span>`;
 };
-const fmtCell = (v, f) => (v==null) ? `<td class="pending" title="该日数据未到期，后续刷新自动回补"></td>` : `<td class="num">${f(v)}</td>`;
+const fmtCell = (v, f, cohort, i) => {
+  const iso = cohort ? dayISO(cohort, i) : null;
+  if (v==null) return `<td class="pending" title="这一天的数据还没到期（${iso||''}），后续刷新自动补上"></td>`;
+  if (iso && iso === PULL_DATE) return `<td class="num today" title="今天（${PULL_DATE}）的数据还在回收，未跑完，后续会继续上涨">${f(v)}</td>`;
+  return `<td class="num">${f(v)}</td>`;
+};
 
 function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel){
   const head = days.map(d=>`<th>${d}</th>`).join('');
   const rows = cohorts.map(c=>{
     const arr = cohortData[c] || [];
-    const cells = days.map((_,i)=>fmtCell(arr[i]==null?null:arr[i], fmtFn)).join('');
+    const cells = days.map((_,i)=>fmtCell(arr[i]==null?null:arr[i], fmtFn, c, i)).join('');
     return `<tr><td>${c.slice(5)} <span class="rowinfo">${sizes&&sizes[c]?fmt.i(sizes[c])+' 人':''}</span></td>${cells}</tr>`;
   }).join('');
   const overallCells = days.map((_,i)=>fmtCell(overall[i]==null?null:overall[i], fmtFn)).join('');
@@ -335,26 +349,37 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
     `<table><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
      <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
      <div class="scroll-hint">← 左右滑动表格可查看全部日期 →</div>
-     <div class="rowinfo" style="margin-top:8px">橙色块 = 该注册日还没跑到那一天（数据未到期），<b>不是 0</b>；已跑到的自然日照常显示，剩余部分随刷新自动回补。</div>`;
+     <div class="lg">
+       <span><i class="sw today"></i>浅黄斜体 = <b>今天（${PULL_DATE}）当天的数据还在回收、未跑完</b>，数值会继续上涨</span>
+       <span><i class="sw pending"></i>橙色块 = 这一天还没到（未到期），<b>不是 0</b></span>
+     </div>`;
 }
 
 ltvTable('tblLtvUser', D.ltvCum.cohorts, D.sizes.users, D.ltvCum.overall, LTV_DAYS, v=>fmt.m(v), '全期平均（加权）');
 ltvTable('tblLtvPayer', D.ltvPayer.cohorts, D.sizes.payers, D.ltvPayer.overall, LTV_DAYS, v=>fmt.m(v), '全期平均（加权）');
 ltvTable('tblPayRate', D.cumPayRate.cohorts, D.sizes.users, D.cumPayRate.overall, PR_DAYS, v=>fmt.p(v), '全期平均（加权）');
 
-/* 顶部提醒条：只提示真正未跑完的 cohort */
-const unfinished = cohorts.filter(c=>{
-  const a = D.ltvCum.cohorts[c] || [];
-  return a.some(v=>v==null);
+/* 顶部提醒条：区分「今天未跑完」和「还没到期」 */
+const partialRows = cohorts.filter(c=>{
+  const a = D.ltvCum.cohorts[c] || []; const k = lastIdx(a);
+  return k>=0 && dayISO(c, k) === PULL_DATE;
 });
-document.getElementById('ltvBanner').innerHTML = unfinished.length
-  ? `<b>⚠ 有 ${unfinished.length} 个注册日的 7 日 LTV 还没跑完：</b>${unfinished.map(c=>{
-      const a = D.ltvCum.cohorts[c]||[]; const k = lastIdx(a);
-      return `${c.slice(5)}（只到 D${k}）`;
-    }).join('、')}。表中橙色块就是未到期的空位（不是 0），<b>未跑完的队列不能与已跑满的队列直接比 7 日 LTV</b>，结论请看已跑满的行。`
-  : '所有注册日的 7 日数据均已跑完。';
+const futureRows = cohorts.filter(c=>{
+  const a = D.ltvCum.cohorts[c] || [];
+  return a.some((v,i)=>v==null && dayISO(c,i) > PULL_DATE);
+});
+const completeRows = cohorts.filter(c=>!partialRows.includes(c) && !futureRows.includes(c));
+const desc = c => {
+  const a = D.ltvCum.cohorts[c] || []; const k = lastIdx(a);
+  return `${c.slice(5)} 的 D${k}`;
+};
+document.getElementById('ltvBanner').innerHTML =
+  `<b>观察窗口截至 ${PULL_DATE}（UTC+8）：</b>`
+  + (partialRows.length ? `${partialRows.map(desc).join('、')} 正好是<b>今天当天</b>，这一天还没跑完（浅黄斜体，数据还在回收，会继续上涨）；` : '')
+  + (futureRows.length ? `${futureRows.map(c=>c.slice(5)).join('、')} 还有没到期的天（橙色块）。` : '')
+  + (completeRows.length ? `横向比较 7 日 LTV，请以 ${completeRows.length} 个已跑满的队列（${completeRows.map(c=>c.slice(5)).join('、')}）为准。` : '');
 
-document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["橙色块 = 还没跑到，不是 0", "每个注册日要跑满 7 天才算完整。有橙色块的队列只跑到那一天，当前 7 日 LTV 会被低估，不能和已跑满的队列直接比；橙色块左侧的数字都是当天已回收到位的真实值。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["两种浅色底分别是两种「没跑完」", "浅黄斜体 = 今天（12-17）当天，数据还在回收，数值已经算出来但还会涨；橙色块 = 这一天还没到，暂时没有数（不是 0）。要横向比 7 日 LTV，只比全绿的那几行。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 const retCells = (arr) => arr.slice(1).map(v=>`<td class="num">${v==null?'-':fmt.p(v)}</td>`).join('');  /* 丢掉 D0=100% */
 document.getElementById('tblRetDev').innerHTML = `
