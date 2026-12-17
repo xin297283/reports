@@ -343,7 +343,7 @@ document.getElementById('ltvBanner').innerHTML = unfinished.length
 
 document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["橙色「待回补」= 还没跑到，不是 0", "每个注册日都要跑满 7 天才算完整。带橙色格或「未跑完 · 到 Dx」标签的队列只跑到那一天，当前数值会被低估，不能和「已满 7 天」的队列直接比 7 日 LTV。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
-const retCells = (arr) => arr.map(v=>`<td class="num">${v==null?'-':fmt.p(v)}</td>`).join('');
+const retCells = (arr) => arr.slice(1).map(v=>`<td class="num">${v==null?'-':fmt.p(v)}</td>`).join('');  /* 丢掉 D0=100% */
 document.getElementById('tblRetDev').innerHTML = `
 <table><thead><tr><th>注册日</th><th>新增设备</th><th>D1</th><th>D2</th><th>D3</th><th>D4</th><th>D5</th><th>D6</th><th>D7</th></tr></thead>
 <tbody>${cohorts.map(c=>`<tr><td>${c}</td><td class="num">${fmt.i(D.sizes.devices[c])}</td>${retCells(D.retDevices.cohorts[c])}</tr>`).join('')}
