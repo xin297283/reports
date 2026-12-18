@@ -75,6 +75,7 @@ tr.total td{font-weight:700;background:#eef6fd;color:#12507f;border-top:2px soli
 table.banded thead th{background:#f4f8fc;color:#1f4e79;border-right:1px solid #d7e3ef}   /* 表头统一＝注册日底色 */
 table.banded thead th:last-child{border-right:0}
 table.banded tbody td.alt{background:#eef5fc}                    /* 只有数值列隔列填色 */
+table.banded tbody td.today{background:#ffe9b8}                  /* 今天未跑完＝浅黄，优先于列条 */
 table.banded tbody tr:nth-child(even) td.alt{background:#e9f2fb}
 table.banded tbody td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f}
 table.banded tbody tr.total td,      /* 全期平均维持原样 */
@@ -479,9 +480,10 @@ const statusTag = arr => {
 };
 const fmtCell = (v, f, cohort, i) => {
   const iso = cohort ? dayISO(cohort, i) : null;
-  if (v==null) return `<td class="blank" title="这一天还没到（${iso||''}），暂无数据"></td>`;
-  if (iso && iso === PULL_DATE) return `<td class="num today" title="今天（${PULL_DATE}）的数据还在回收、未跑完，后续会继续上涨">${f(v)}</td>`;
-  return `<td class="num">${f(v)}</td>`;
+  const alt = i % 2 === 1 ? ' alt' : '';
+  if (v==null) return `<td class="blank${alt}" title="这一天还没到（${iso||''}），暂无数据"></td>`;
+  if (iso && iso === PULL_DATE) return `<td class="num today${alt}" title="今天（${PULL_DATE}）的数据还在回收、未跑完，后续会继续上涨">${f(v)}</td>`;
+  return `<td class="num${alt}">${f(v)}</td>`;
 };
 
 function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel){
@@ -494,11 +496,12 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
   const colMarked = days.map((_,i)=>cohorts.some(c=>dayISO(c,i) >= PULL_DATE));
   const overallCells = days.map((_,i)=>{
     const v = overall[i];
-    if (v==null) return `<td class="blank"></td>`;
-    return `<td class="num">${fmtFn(v)}${colMarked[i] ? '<sup class="mk" title="该列含未跑完（今天）或未到期的数据，加权值会随刷新变化">*</sup>' : ''}</td>`;
+    const alt = i % 2 === 1 ? ' alt' : '';
+    if (v==null) return `<td class="blank${alt}"></td>`;
+    return `<td class="num${alt}">${fmtFn(v)}${colMarked[i] ? '<sup class="mk" title="该列含未跑完（今天）或未到期的数据，加权值会随刷新变化">*</sup>' : ''}</td>`;
   }).join('');
   document.getElementById(container).innerHTML =
-    `<table><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
+    `<table class="banded"><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
      <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
      <div class="scroll-hint">← 左右滑动表格可查看全部日期 →</div>
      <div class="lg">
