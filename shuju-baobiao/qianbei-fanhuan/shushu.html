@@ -543,13 +543,13 @@ function payerData(n){
 
 function ltvMultRow(overall){
   const arr = overall || [], d0 = arr[0];
-  /* 3 日 = D2 ÷ D0、4 日 = D3 ÷ D0、14 日 = D13 ÷ D0（相对首日的累计倍数） */
+  /* 3 日 = D2 ÷ D0、7 日 = D6 ÷ D0、14 日 = D13 ÷ D0（相对首日的累计倍数） */
   const one = (label, i) => {
     const v = arr[i];
     if (v==null || !d0) return `<span class="mm">${label} 日 —</span>`;
     return `<span class="mm">${label} 日 <b class="mx">${(v/d0).toFixed(2)}×</b></span>`;
   };
-  return [[3,2],[4,3],[14,13]].map(([l,i])=>one(l,i)).join('<span class="sep">·</span>')
+  return [[3,2],[7,6],[14,13]].map(([l,i])=>one(l,i)).join('<span class="sep">·</span>')
     + `<span class="mmnote">第 N 日加权 LTV ÷ D0 加权 LTV${d0?`（D0 $${d0.toFixed(2)}）`:''}</span>`;
 }
 
