@@ -83,6 +83,8 @@ table.banded tbody tr:nth-child(even) td.alt{background:#e9f2fb}
 table.banded tbody td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f}
 table.banded tbody tr.total td,      /* 全期平均维持原样 */
 table.banded tbody tr.total td.alt{background:#eef6fd}
+table.ret-table thead th.ret-rate,table.ret-table tbody tr:not(.total) td.ret-rate{background:#e8f6ed}
+table.ret-table thead th.ret-loss,table.ret-table tbody tr:not(.total) td.ret-loss{background:#fff5d6}
 .section-title .mult{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-weight:400;vertical-align:middle}
 .section-title .mult .mm{font-size:.74rem;font-weight:700;color:#243b53;white-space:nowrap}
 .section-title .mult .mx{font-size:.76rem;font-weight:700;padding:1px 6px;border-radius:5px;background:#fce8e8;color:#a4262c}
@@ -599,17 +601,16 @@ function renderRetention(){
     ['tblRetPayer', '付费设备', D.retPayers, D.sizes.payDevices]
   ];
   for (const [id, label, data, sizes] of items){
-    const cells = (arr, summary = false) => ages.map(d => {
+    const cells = (arr) => ages.map(d => {
       const v = arr?.[d], prev = arr?.[d-1];
       if (!Number.isFinite(v)) return '<td class="blank" title="暂无数据"></td><td class="blank" title="暂无数据"></td>';
-      const alt = !summary && d % 2 ? ' alt' : '';
       const loss = Number.isFinite(prev) && prev > 0 ? (prev-v)/prev*100 : null;
-      const lossCell = loss == null ? '<td class="blank" title="前一日无数据或留存为零，无法计算"></td>' : `<td class="num${alt}" style="text-align:center">${fmt.p(loss)}</td>`;
-      return `<td class="num${alt}" style="text-align:center">${fmt.p(v)}</td>${lossCell}`;
+      const lossCell = loss == null ? '<td class="blank" title="前一日无数据或留存为零，无法计算"></td>' : `<td class="num ret-loss" style="text-align:center">${fmt.p(loss)}</td>`;
+      return `<td class="num ret-rate" style="text-align:center">${fmt.p(v)}</td>${lossCell}`;
     }).join('');
     const rows = cohorts.map(c => `<tr><td>${c}</td><td class="num" style="text-align:center">${sizes[c] == null ? '—' : fmt.i(sizes[c])}</td>${cells(data.cohorts[c])}</tr>`).join('');
     const size = cohorts.reduce((sum,c) => sum + (sizes[c] ?? 0), 0);
-    document.getElementById(id).innerHTML = `<div class="tbl-scroll"><table class="banded"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${ages.map(d=>`<th colspan="2" style="text-align:center">D${d}</th>`).join('')}</tr><tr>${ages.map(()=>'<th style="text-align:center">当日留存</th><th>留存折损率</th>').join('')}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall,true)}</tr></tbody></table></div><div class="lg">折损率＝（前一日留存－当日留存）÷ 前一日留存；负值表示回升。全期平均按表中汇总留存计算，前后两天覆盖的队列可能不同。</div>`;
+    document.getElementById(id).innerHTML = `<div class="tbl-scroll"><table class="banded ret-table"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${ages.map(d=>`<th colspan="2" style="text-align:center">D${d}</th>`).join('')}</tr><tr>${ages.map(()=>'<th class="ret-rate" style="text-align:center">当日留存</th><th class="ret-loss">折损率</th>').join('')}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall)}</tr></tbody></table></div><div class="lg">折损率＝（前一日留存－当日留存）÷ 前一日留存；负值表示回升。全期平均按表中汇总留存计算，前后两天覆盖的队列可能不同。</div>`;
   }
   document.getElementById('retChartTitle').innerHTML = `留存曲线对比 <span class="hint">${PERIOD} 日 · D0–D${PERIOD-1}</span>`;
   const series = data => labels.map((_,i) => data.overall?.[i] ?? null);
