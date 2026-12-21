@@ -431,7 +431,7 @@ function renderTopKpis(){
   const prev = KPI_PREV;                       // 上一次构建记录的价格（构建时注入）
 
   /* 付费单价：比前一天贵＝红，便宜＝绿 */
-  let pSub = 'AF 口径 · 消耗 ÷ 付费设备';
+  let pSub = '待确认上一次单价';
   let pTrend = '';
   if (price != null && prev && prev.price) {
     const d = (price - prev.price) / prev.price * 100;
@@ -439,7 +439,7 @@ function renderTopKpis(){
     const cls = up ? 'up' : (down ? 'down' : 'flat');
     const arrow = up ? '↑' : (down ? '↓' : '→');
     pTrend = `<span class="trend ${cls}">${arrow} ${Math.abs(d).toFixed(1)}%</span>`;
-    pSub = `前一天 ${prev.date.slice(5)} ${fmt.m(prev.price)} ${pTrend}`;
+    pSub = `上次确认 ${fmt.m(prev.price)} ${pTrend}`;
   }
 
   const kpis = [
@@ -479,7 +479,7 @@ let PERIOD = 7;                                  // 累计周期：7 / 14 / 30 �
 const daysN = n => Array.from({length:n},(_,i)=>'D'+i);
 const LTV_DAYS = daysN(7);
 const PULL_DATE = '2026-12-21';
-const KPI_PREV = {"date": "2026-12-18", "price": 25.99};           // 数据拉取日：这一天的数据还在回收，标为「今日未跑完」
+const KPI_PREV = null;           // 数据拉取日：这一天的数据还在回收，标为「今日未跑完」
 const dayISO = (cohort, i) => {
   const d = new Date(cohort + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i);
   return d.toISOString().slice(0,10);
