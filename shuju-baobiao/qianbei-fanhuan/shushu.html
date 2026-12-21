@@ -234,32 +234,13 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
   <div class="kpis" id="kpis"></div>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="overview">经营概览</button>
-    <button class="tab-btn" data-tab="ltv">付费 &amp; LTV</button>
+    <button class="tab-btn active" data-tab="ltv">付费 &amp; LTV</button>
     <button class="tab-btn" data-tab="retain">付费留存</button>
     <button class="tab-btn" data-tab="struct">付费结构</button>
     <button class="tab-btn" data-tab="roi">投放 ROI <span class="src af" style="margin-left:6px">AF</span></button>
   </div>
 
-  <div class="pane active" id="pane-overview">
-    <div class="section">
-      <div class="section-title">每日付费走势 <span class="hint">柱=付费金额(USD) · 线=付费渗透率(付费设备/活跃设备)</span></div>
-      <div class="grid2">
-        <div><div class="plot-cap">付费金额（柱，左侧 USD）· 付费渗透率（线，右侧 %）</div><div class="chart-box"><canvas id="c1"></canvas></div></div>
-        <div><div class="plot-cap">新增设备（柱）· 活跃设备（实线）· 付费设备（虚线）</div><div class="chart-box"><canvas id="c2"></canvas></div></div>
-      </div>
-    </div>
-    <div class="section">
-      <div class="section-title">关键结论</div>
-      <ul class="insights" id="insights"></ul>
-    </div>
-    <div class="section">
-      <div class="section-title">每日明细 <span class="hint">设备口径；合计行标注处为用户/去重口径</span></div>
-      <div id="tblDaily"></div>
-    </div>
-  </div>
-
-  <div class="pane" id="pane-ltv">
+  <div class="pane active" id="pane-ltv">
     <div class="banner" id="ltvBanner"></div>
     <div class="section">
       <div class="section-title" id="ltvMainTitle">表 1 · 用户累计 LTV <span class="hint">USD / 新增用户，按注册日分行，逐日累计</span></div>
@@ -459,12 +440,12 @@ function renderTopKpis(){
 }
 
 /* ---------- 结论 ---------- */
-document.getElementById('insights').innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色；12/07 至今累计付费 <b>$5,837.61</b>（其中 12/07–12/12 安装的这批人贡献 $5,490.24，窗口内流水 $4,811.21），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$19.82</b>（窗口内 $17.37）。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.55</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.55，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.36</b>（D0 $10.12）。分注册日看，12/07 队列最高 $3.40，12/08 $2.77，12/12 队列到 D5 累计 $1.19（D5 是今天、还没跑完）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.8 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.8%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
+(document.getElementById('insights')||{innerHTML:''}).innerHTML = [["6 天成绩单", "1,977 台新增设备 / 2,067 个新增角色；12/07 至今累计付费 <b>$5,837.61</b>（其中 12/07–12/12 安装的这批人贡献 $5,490.24，窗口内流水 $4,811.21），付费设备 277 台，累计付费率 <b>14.0%</b>，ARPPU <b>$19.82</b>（窗口内 $17.37）。"], ["收入高度集中在前三天", "12/07–12/09 三天贡献 $2,983.84（占总流水 62%），12/08 单日 $1,519.54 为峰值（当天新增 527 设备、ARPPU $18.53）。其后新增设备从 527 降至 117，12/12 单日收入 $403.28，只有日均的 50%。"], ["7 日 LTV：前 3 天爬完，后面走平", "全体新增用户 7 日累计 LTV <b>$2.55</b>：D0 $1.40（占 53%）→ D3 $2.33 → D6 $2.55，D3→D6 仅多 $0.31。付费用户 7 日 LTV <b>$18.36</b>（D0 $10.12）。分注册日看，12/07 队列最高 $3.40，12/08 $2.77，12/12 队列到 D5 累计 $1.19（D5 是今天、还没跑完）。"], ["付费留存是最强信号", "付费设备 D1 <b>75.3%</b>、D7 <b>26.1%</b>，是全体设备（D1 34.3% / D7 7.0%）的 2.2 倍 / 3.8 倍；累计付费率从 D0 11.4% 抬到 D6 <b>13.8%</b>，增量付费主要来自已付费玩家复购。"], ["6 元破冰 + 月卡承接", "首充次数里「首充礼包6元」占 <b>56.6%</b>、「高级月卡」占 34.5%；但流水看「高级月卡」$873.25（18.2%）最高，「首充礼包68元」$699.30（14.5%）次之，「生命之神」9 单 $449.91（9.4%）。两个首充 SKU 基本决定了首日付费结构。"], ["头部依赖偏高", "Top 5 玩家贡献 $1,577.07（32.8%），Top 12 贡献 $2,335.26（48.5%），最大单用户 $495.78。付费用户日均集中在 50–150 级，属于中前期付费，缺少高等级深度付费样本。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 document.getElementById('retNotes').innerHTML = [["付费玩家留得住，是这批数据里最稳的信号", "付费设备 D1 75.3% / D7 26.1%，全体设备只有 D1 34.3% / D7 7.0%。也就是说：拿到付费的玩家，第 7 天还有四分之一在玩；没付费的玩家第 7 天只剩 7%。"], ["留存曲线整体靠 12/08–12/09 的 cohort 撑住", "12/08 设备 D7 8.5%、12/09 7.9%，明显高于 12/07 的 4.6%；12/07 是开测首日（含大量试玩/无效流量），不代表正常买量质量。"], ["累计付费率随天数持续抬升", "全期累计付费率 D0 11.4% → D3 13.5% → D6 13.9%，付费人数增长主要来自老玩家复购与少量长尾转化，不是新玩家首日爆发。"], ["付费设备样本小，别过度解读单日波动", "每批 cohort 的付费设备只有 11–69 台，D7 留存 ±1 台就是 2–9 个百分点，建议看 6 批合计的趋势，而不是单批。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
 /* ---------- 表格 ---------- */
 const dates = D.daily.map(d=>d.date);
-document.getElementById('tblDaily').innerHTML = `
+(document.getElementById('tblDaily')||{innerHTML:''}).innerHTML = `
 <table><thead><tr><th>日期</th><th>新增设备</th><th>新增用户</th><th>活跃用户</th><th>付费设备</th>
 <th>付费率</th><th>付费金额</th><th>ARPU</th><th>ARPPU</th><th>付费次数</th><th>付费成功率</th><th>广告观看</th></tr></thead>
 <tbody>${D.daily.map(d=>`<tr><td>${d.date}</td><td class="num">${fmt.i(d.newDevices)}</td><td class="num">${fmt.i(d.newUsers)}</td>
@@ -792,7 +773,7 @@ document.querySelectorAll('.pb-btn').forEach(b=>b.addEventListener('click',()=>{
   applyPeriod();
 }));
 applyPeriod();
-ensureCharts('pane-overview');
+ensureCharts('pane-ltv');
 document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));
