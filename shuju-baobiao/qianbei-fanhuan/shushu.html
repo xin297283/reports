@@ -83,6 +83,14 @@ table.banded tbody tr:nth-child(even) td.alt{background:#e9f2fb}
 table.banded tbody td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f}
 table.banded tbody tr.total td,      /* 全期平均维持原样 */
 table.banded tbody tr.total td.alt{background:#eef6fd}
+.section-title .mult{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-weight:400;vertical-align:middle}
+.section-title .mult .mm{font-size:.74rem;color:#5b7a99;white-space:nowrap}
+.section-title .mult .mx{font-size:.76rem;font-weight:700;padding:1px 6px;border-radius:5px}
+.section-title .mult .mx.h-good{background:#e6f7ef;color:#0f6b4f}
+.section-title .mult .mx.h-mid{background:#e9f2fc;color:#135a99}
+.section-title .mult .mx.h-low{background:#fdecec;color:#b42318}
+.section-title .mult .sep{color:#c3d3e2}
+.section-title .mult .mmnote{font-size:.7rem;color:#93a8bf;margin-left:4px}
 tr.mult td{background:#f7fbff;border-top:1px dashed #cfe0f2;font-size:.8rem;color:#33506e}
 tr.mult td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f;white-space:nowrap}
 tr.mult .mm{margin:0 4px;white-space:nowrap}
@@ -552,10 +560,12 @@ function ltvMultRow(overall){
 function renderLtv(){
   const n = PERIOD, days = daysN(n);
   ltvTable('tblLtvUser', D.ltv30.cohorts, D.ltv30.sizes, D.ltv30.overall, days, v=>fmt.m(v), '全期平均（加权）',
-           {hideSize:true, multRow:{label:'LTV 倍率', html:ltvMultRow(D.ltv30.overall)}});
+           {hideSize:true});
+  document.getElementById('multUser').innerHTML = ltvMultRow(D.ltv30.overall);
   const pd = payerData(n);
   ltvTable('tblLtvPayer', pd.cohorts, D.sizes.payers, pd.overall, days, v=>fmt.m(v), '全期平均（加权）',
-           {hideSize:true, multRow:{label:'LTV 倍率', html:ltvMultRow(pd.overall)}});
+           {hideSize:true});
+  document.getElementById('multPayer').innerHTML = ltvMultRow(pd.overall);
   document.getElementById('payerNote').innerHTML = pd.derived
     ? `14/30 日口径为换算值：付费用户 LTV = 用户 LTV × 该队列新增人数 ÷ 付费人数（7 日内为报表原值）。`
     : '';
@@ -789,8 +799,8 @@ function resizeAll(){
 /* ---------- 初始化 & 周期切换 ---------- */
 function applyPeriod(){
   document.getElementById('pbHint').textContent = PERIOD > 7 ? '数据仍在天龄累计中，未到期的格子会留空' : '';
-  document.getElementById('ltvMainTitle').innerHTML = `表 1 · 用户累计 LTV <span class="hint">USD / 新增用户，按注册日分行，D0–D${PERIOD-1} 逐日累计</span>`;
-  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV <span class="hint">USD / 付费用户，按注册日分行，D0–D${PERIOD-1}</span>`;
+  document.getElementById('ltvMainTitle').innerHTML = `表 1 · 用户累计 LTV <span class="hint">USD / 新增用户，D0–D${PERIOD-1} 逐日累计</span> <span class="mult" id="multUser"></span>`;
+  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV <span class="hint">USD / 付费用户，D0–D${PERIOD-1}</span> <span class="mult" id="multPayer"></span>`;
   renderTopKpis();
   renderLtv();
   renderRoi();
