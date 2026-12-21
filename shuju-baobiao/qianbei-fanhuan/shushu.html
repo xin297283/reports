@@ -255,7 +255,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
     <button class="tab-btn active" data-tab="ltv">付费 &amp; LTV</button>
     <button class="tab-btn" data-tab="retain">付费留存</button>
     <button class="tab-btn" data-tab="struct">付费结构</button>
-    <button class="tab-btn" data-tab="roi">投放 ROI <span class="src af" style="margin-left:6px">AF</span></button>
+    <button class="tab-btn" data-tab="roi">投放 ROI</button>
   </div>
 
   <div class="pane active" id="pane-ltv">
@@ -329,12 +329,12 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
     <div class="banner info" id="roiBanner"></div>
     <div class="kpis mini" id="roiKpis"></div>
     <div class="section">
-      <div class="section-title">表 4 · 各安装日 ROI 明细 <span class="src af">数据来源：AF</span> <span class="hint">USD；ROI =（付费+广告）÷ 该安装日消耗</span></div>
+      <div class="section-title">表 4 · 各安装日 ROI 明细 <span class="hint">USD；ROI =（付费+广告）÷ 该安装日消耗</span></div>
       <div id="tblRoi"></div>
     </div>
     <div class="grid2">
       <div class="section" style="grid-column:1/-1">
-        <div class="section-title">各安装日总 ROI <span class="src af">数据来源：AF</span> <span class="hint">各队列从安装日到现在的累计收入 ÷ 该安装日消耗</span></div>
+        <div class="section-title">各安装日总 ROI <span class="hint">各队列从安装日到现在的累计收入 ÷ 该安装日消耗</span></div>
         <div class="chart-box tall"><canvas id="c11"></canvas></div>
       </div>
     </div>
@@ -709,7 +709,7 @@ function renderRoi(){
   const maxAge = Math.max(...AF.rows.map(r=>r.age));
 
   document.getElementById('roiBanner').innerHTML =
-    `<span class="src af">数据来源：AF（AppsFlyer）</span> <b>口径：</b>ROI =（付费流水 + 广告流水）÷ <b>该安装日的买量消耗</b>，分子按安装后天龄累计。`
+    `<b>口径：</b>ROI =（付费流水 + 广告流水）÷ <b>该安装日的买量消耗</b>，分子按安装后天龄累计。`
     + `表中每行是<b>总 ROI</b>：这批用户从安装日累计到现在的全部收入 ÷ 该安装日消耗，各队列天数不同（最长 Day${maxAge}），跨队列不能直接比。`
     + `消耗用已确认的投放日报（合计 <b>${money(t.cost)}</b>，安装日 12/07–12/12）；收入为 AF 口径，事件截至 <b>${AF_THRU}</b>（队列最长 Day${maxAge}）。`;
 
@@ -792,9 +792,25 @@ function renderRoi(){
 
   if (CHARTS['c11']) { CHARTS['c11'].destroy(); delete CHARTS['c11']; }
   delete PENDING['c11'];
-  mk('c11', {type:'bar',
+  const roiValueLabels = {id:'roiValueLabels', afterDatasetsDraw(chart){
+    const {ctx, chartArea} = chart;
+    const bars = chart.getDatasetMeta(0).data;
+    ctx.save();
+    ctx.font = '700 12px ' + Chart.defaults.font.family;
+    ctx.fillStyle = '#173b65';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    chart.data.datasets[0].data.forEach((value,i)=>{
+      const bar = bars[i];
+      if (Number.isFinite(value) && bar && !bar.hidden) {
+        ctx.fillText(roiTxt(value), bar.x, Math.max(chartArea.top-2, Math.min(bar.y,bar.base)-5));
+      }
+    });
+    ctx.restore();
+  }};
+  mk('c11', {type:'bar', plugins:[roiValueLabels],
     data:{labels:AF.rows.map(r=>r.date.slice(5)), datasets},
-    options:{...baseOpts, scales:{y:{beginAtZero:true, title:{display:true,text:'ROI %'}, ticks:{callback:v=>v+'%'}, grid:{color:'#f1f5f9'}}, x:{grid:{display:false}}}}});
+    options:{...baseOpts, layout:{padding:{top:20}}, scales:{y:{beginAtZero:true, title:{display:true,text:'ROI %'}, ticks:{callback:v=>v+'%'}, grid:{color:'#f1f5f9'}}, x:{grid:{display:false}}}}});
   ensureCharts('pane-roi');
 }
 
