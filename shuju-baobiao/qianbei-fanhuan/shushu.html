@@ -256,7 +256,13 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
       <div id="tblPayRate"></div>
     </div>
     <div class="section">
-      <div class="section-title">怎么读这三张表</div>
+      <div class="section-title">表 4 · LTV 回本倍数 <span class="hint">用户累计 LTV ÷ 该安装日激活单价；≥1 倍＝付费收入已覆盖买量成本</span>
+        <span class="src td">数数 LTV</span> <span class="src af">AF 单价</span></div>
+      <div id="tblLtvMult"></div>
+      <div class="rowinfo" id="multNote" style="margin-top:8px"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">怎么读这几张表</div>
       <ul class="insights" id="ltvNotes"></ul>
     </div>
   </div>
@@ -509,6 +515,47 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
      </div>`;
 }
 
+/* ---- 表 4：LTV 回本倍数（用户 LTV ÷ 激活单价）---- */
+function renderLtvMult(){
+  const box = document.getElementById('tblLtvMult');
+  if (!box || !AF) return;
+  const n = PERIOD;
+  const cls = v => v==null ? '' : (v>=1 ? 'h-good' : v>=0.6 ? 'h-mid' : 'h-low');
+  const rows = AF.rows.map(r=>{
+    const arr = (D.ltv30.cohorts[r.date]||[]).slice(0, n);
+    let k = -1; arr.forEach((v,i)=>{ if(v!=null) k = i; });
+    const ltv = k>=0 ? arr[k] : null;
+    return {date:r.date, day:k, ltv, cpi:r.cpi, mult:(ltv!=null && r.cpi) ? ltv/r.cpi : null};
+  });
+  let rev = 0, cost = 0;
+  rows.forEach(x=>{
+    const u = (D.ltv30.sizes||{})[x.date] || 0;
+    if (x.ltv!=null && x.cpi){ rev += x.ltv*u; cost += x.cpi*u; }
+  });
+  const total = cost ? rev/cost : null;
+  const body = rows.map(x=>`<tr>
+      <td>${x.date.slice(5)} <span class="tag">${x.day>=0?'D'+x.day:'—'}</span></td>
+      <td class="num">${x.cpi!=null?fmt.m(x.cpi):'—'}</td>
+      <td class="num alt">${x.ltv!=null?fmt.m(x.ltv):'—'}</td>
+      <td class="num latest ${cls(x.mult)}">${x.mult!=null?x.mult.toFixed(2)+'×':'—'}</td></tr>`).join('');
+  const users = Object.values(D.ltv30.sizes||{}).reduce((a,b)=>a+b,0) || 1;
+  box.innerHTML = `
+    <table class="banded">
+      <thead><tr><th>安装日</th><th>激活单价</th><th>用户累计 LTV</th><th>回本倍数</th></tr></thead>
+      <tbody>${body}
+        <tr class="total"><td>全期合计</td><td class="num">${fmt.m(D.af.total.cpi)}</td>
+          <td class="num alt">${fmt.m(rev/users)}</td>
+          <td class="num latest"><b>${total!=null?total.toFixed(2)+'×':'—'}</b></td></tr>
+      </tbody></table>
+    <div class="lg"><i class="sw h-good"></i>≥ 1.00× 付费已回本
+      <i class="sw h-mid"></i>0.60–1.00×
+      <i class="sw h-low"></i>&lt; 0.60×
+      <span>只算游戏内付费；广告变现另计入「投放 ROI」，所以 ROI 高于这个倍率</span></div>`;
+  document.getElementById('multNote').innerHTML =
+    `口径：D${n-1}（${n} 日累计）。分母＝该安装日 AF 激活单价（消耗 ÷ AF 激活 2,132），分子＝数数同队列用户累计 LTV。`
+    + `全期合计按队列人数加权（${fmt.i(users)} 人）。越早的队列天龄越长、倍数天然越高，跨队列对比要看同一 D 值。`;
+}
+
 /* ---- 付费用户 LTV：7 日内用报表原值，14/30 日按「用户 LTV × 队列人数 ÷ 付费人数」换算 ---- */
 function payerData(n){
   if (n <= 7) return {cohorts: D.ltvPayer.cohorts, overall: D.ltvPayer.overall, derived:false};
@@ -553,6 +600,7 @@ function renderLtv(){
     + (futureRows.length ? `${futureRows.map(c=>c.slice(5)).join('、')} 在 ${n} 日窗口内还有没到期的天（空白格）。` : '')
     + (completeRows.length ? `横向比较请以已跑满的 ${completeRows.length} 个队列（${completeRows.map(c=>c.slice(5)).join('、')}）为准。` : '')
     + (maxDay < n-1 ? `　全期最长的队列只到 <b>D${maxDay}</b>，${n} 日结果要等数据继续回收。` : '');
+  renderLtvMult();
 }
 
 document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["浅黄底 = 今天当天的数，还在涨；空白 = 还没到那天", "浅黄底的格子是 2026-12-21 当天，事件还在回收，数值已经出来但会继续变高；空白格是这一天还没到，暂时没有数。要横向比 7 日 LTV，只比浅黄以外的行。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
