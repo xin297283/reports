@@ -228,6 +228,13 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
 }
 /* Keep explanatory copy in the source without displaying it in the sheets. */
 .section[hidden],.notes[hidden],.pane .section-title .hint,.pane .lg,#ltvBanner,#roiBanner,#payerNote,#tblRoi .rowinfo,#multUser .mmnote{display:none!important}
+table.ret-table tbody tr.total td.ret-rate{color:#17613e}
+table.ret-table tbody tr.total td.ret-loss{color:#805706}
+.ret-controls{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.ret-options{display:flex;flex-wrap:wrap;gap:6px}
+.ret-controls button{background:#f4f8fc;color:#173b65;border:1px solid #cfe0f2;border-radius:9px;padding:7px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+.ret-controls button[aria-pressed="true"]{background:#145889;color:white;border-color:#145889}
+#retComparison[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -282,6 +289,14 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
   </div>
 
   <div class="pane" id="pane-retain">
+    <div class="ret-controls">
+      <div class="ret-options" role="group" aria-label="留存指標">
+        <button type="button" data-ret-metric="both" aria-pressed="true">都看</button>
+        <button type="button" data-ret-metric="rate" aria-pressed="false">只看留存</button>
+        <button type="button" data-ret-metric="loss" aria-pressed="false">只看折損率</button>
+      </div>
+      <button type="button" id="retViewToggle" aria-pressed="false">切換為折線圖</button>
+    </div>
     <div class="section">
       <div class="section-title" id="retDevTitle">新增设备留存（分注册日）</div>
       <div id="tblRetDev"></div>
@@ -290,7 +305,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
       <div class="section-title" id="retPayerTitle">新增付费设备留存（分注册日）</div>
       <div id="tblRetPayer"></div>
     </div>
-    <div class="section">
+    <div class="section" id="retComparison">
       <div class="section-title" id="retChartTitle">留存曲线对比</div>
       <div class="chart-box tall"><canvas id="c6"></canvas></div>
     </div>
@@ -594,24 +609,80 @@ function renderLtv(){
 
 document.getElementById('ltvNotes').innerHTML = [["一行 = 一个注册日队列", "表内每一行是一个注册日（cohort），从左往右是该队列「注册后第 N 天」的累计值。跨行只能横向比同一天龄（同列），不能拿 D6 和 D2 比。"], ["浅黄底 = 今天当天的数，还在涨；空白 = 还没到那天", "浅黄底的格子是 2026-12-21 当天，事件还在回收，数值已经出来但会继续变高；空白格是这一天还没到，暂时没有数。要横向比 7 日 LTV，只比浅黄以外的行。"], ["7 日 LTV 基本在前 3 天定型", "全期平均 D0 $1.40 → D1 $1.94 → D3 $2.33 → D6 $2.64：D0 就拿到 53%，D3 已到 88%，D3 之后 3 天合计只多 $0.31。判断一批量能不能回本，看 D3 就够。"], ["付费用户的 LTV 看首日与 D3", "付费用户 D0 $10.12（占 7 日的 54%），D3 $16.74，D6 $18.91。分队列看，12/07 最高（D6 $28.72），12/08 $18.16，12/09–12/10 约 $14，12/12 只到 D5（$10.54）。"]].map(x=>`<li><h4>${x[0]}</h4><p>${x[1]}</p></li>`).join('');
 
+let retMetric = 'both', retLine = false;
+const retMetrics = {
+  rate:{name:'当日留存', color:'#17613e'},
+  loss:{name:'折损率', color:'#805706'}
+};
+function retentionValue(arr,d,key){
+  const v = arr?.[d], prev = arr?.[d-1];
+  if (!Number.isFinite(v)) return null;
+  return key === 'rate' ? v : Number.isFinite(prev) && prev > 0 ? (prev-v)/prev*100 : null;
+}
+const retentionPointLabels = {id:'retentionPointLabels', afterDatasetsDraw(chart){
+  const {ctx,chartArea} = chart;
+  ctx.save(); ctx.font = '700 11px ' + Chart.defaults.font.family;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+  chart.data.datasets.forEach((ds,i)=>{
+    if(!chart.isDatasetVisible(i)) return;
+    ctx.fillStyle = ds.borderColor;
+    chart.getDatasetMeta(i).data.forEach((point,j)=>{
+      const v=ds.data[j]; if(!Number.isFinite(v)||point.skip) return;
+      const x=Math.max(24,Math.min(chart.width-24,point.x));
+      let labelY=point.y+(ds.key==='loss'?13:-13);
+      const otherIndex=chart.data.datasets.findIndex((_,j)=>j!==i&&chart.isDatasetVisible(j));
+      const other=otherIndex<0 ? null : chart.getDatasetMeta(otherIndex).data[j];
+      if(other&&!other.skip){
+        const otherY=other.y+(ds.key==='loss'?-13:13);
+        if(Math.abs(labelY-otherY)<16) labelY=(labelY+otherY)/2+(ds.key==='loss'?9:-9);
+      }
+      const y=Math.max(chartArea.top-14,Math.min(chartArea.bottom+13,labelY));
+      const text=fmt.p(v); ctx.strokeText(text,x,y); ctx.fillText(text,x,y);
+    });
+  });
+  ctx.restore();
+}};
 function renderRetention(){
   const labels = daysN(PERIOD);
   const ages = labels.slice(1).map((_, i) => i + 1);
+  const metrics = retMetric === 'both' ? ['rate','loss'] : [retMetric];
+  document.getElementById('retComparison').hidden = retLine || retMetric === 'loss';
+  document.getElementById('retDevTitle').textContent = retLine ? '新增设备留存（全期平均）' : '新增设备留存（分注册日）';
+  document.getElementById('retPayerTitle').textContent = retLine ? '新增付费设备留存（全期平均）' : '新增付费设备留存（分注册日）';
   const items = [
     ['tblRetDev', '新增设备', D.retDevices, D.sizes.devices],
     ['tblRetPayer', '付费设备', D.retPayers, D.sizes.payDevices]
   ];
   for (const [id, label, data, sizes] of items){
-    const cells = (arr) => ages.map(d => {
-      const v = arr?.[d], prev = arr?.[d-1];
-      if (!Number.isFinite(v)) return '<td class="blank" title="暂无数据"></td><td class="blank" title="暂无数据"></td>';
-      const loss = Number.isFinite(prev) && prev > 0 ? (prev-v)/prev*100 : null;
-      const lossCell = loss == null ? '<td class="blank" title="前一日无数据或留存为零，无法计算"></td>' : `<td class="num ret-loss" style="text-align:center">${fmt.p(loss)}</td>`;
-      return `<td class="num ret-rate" style="text-align:center">${fmt.p(v)}</td>${lossCell}`;
-    }).join('');
+    const box = document.getElementById(id), chartId=id+'Line';
+    if (CHARTS[chartId]) { CHARTS[chartId].destroy(); delete CHARTS[chartId]; }
+    delete PENDING[chartId];
+    if(retLine){
+      box.innerHTML = `<div class="tbl-scroll"><div class="chart-box tall" style="min-width:${ages.length*65+70}px"><canvas id="${chartId}" role="img" aria-label="${label}全期平均折線圖"></canvas></div></div>`;
+      mk(chartId,{type:'line',plugins:[retentionPointLabels],data:{labels:labels.slice(1),datasets:metrics.map(key=>({
+        key,label:retMetrics[key].name,data:ages.map(d=>retentionValue(data.overall,d,key)),
+        borderColor:retMetrics[key].color,backgroundColor:retMetrics[key].color,pointRadius:3,tension:0,spanGaps:false
+      }))},options:{...baseOpts,animation:false,layout:{padding:{top:22,bottom:22,left:18,right:18}},
+        plugins:{...baseOpts.plugins,tooltip:{callbacks:{label:entry=>`${entry.dataset.label}：${fmt.p(entry.raw)}`}}},
+        scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}}}}});
+      continue;
+    }
+    const cells = arr => ages.map(d=>metrics.map(key=>{
+      const value=retentionValue(arr,d,key);
+      return value==null ? '<td class="blank" title="暂无数据或无法计算"></td>' : `<td class="num ret-${key}" style="text-align:center">${fmt.p(value)}</td>`;
+    }).join('')).join('');
     const rows = cohorts.map(c => `<tr><td>${c}</td><td class="num" style="text-align:center">${sizes[c] == null ? '—' : fmt.i(sizes[c])}</td>${cells(data.cohorts[c])}</tr>`).join('');
     const size = cohorts.reduce((sum,c) => sum + (sizes[c] ?? 0), 0);
-    document.getElementById(id).innerHTML = `<div class="tbl-scroll"><table class="banded ret-table"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${ages.map(d=>`<th colspan="2" style="text-align:center">D${d}</th>`).join('')}</tr><tr>${ages.map(()=>'<th class="ret-rate" style="text-align:center">当日留存</th><th class="ret-loss">折损率</th>').join('')}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall)}</tr></tbody></table></div><div class="lg">折损率＝（前一日留存－当日留存）÷ 前一日留存；负值表示回升。全期平均按表中汇总留存计算，前后两天覆盖的队列可能不同。</div>`;
+    const headers=ages.map(d=>`<th colspan="${metrics.length}" style="text-align:center">D${d}</th>`).join('');
+    const subheaders=ages.map(()=>metrics.map(key=>`<th class="ret-${key}" style="text-align:center">${retMetrics[key].name}</th>`).join('')).join('');
+    box.innerHTML = `<div class="tbl-scroll"><table class="banded ret-table"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${headers}</tr><tr>${subheaders}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall)}</tr></tbody></table></div>`;
+  }
+  if(retLine || retMetric === 'loss'){
+    if(CHARTS.c6){CHARTS.c6.destroy();delete CHARTS.c6;}
+    delete PENDING.c6;
+    if(document.getElementById('pane-retain').classList.contains('active')) ensureCharts('pane-retain');
+    return;
   }
   document.getElementById('retChartTitle').innerHTML = `留存曲线对比 <span class="hint">${PERIOD} 日 · D0–D${PERIOD-1}</span>`;
   const series = data => labels.map((_,i) => data.overall?.[i] ?? null);
@@ -837,6 +908,17 @@ document.querySelectorAll('.pb-btn').forEach(b=>b.addEventListener('click',()=>{
   PERIOD = Number(b.dataset.p);
   applyPeriod();
 }));
+document.querySelectorAll('[data-ret-metric]').forEach(button=>button.addEventListener('click',()=>{
+  retMetric=button.dataset.retMetric;
+  document.querySelectorAll('[data-ret-metric]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  renderRetention();
+}));
+document.getElementById('retViewToggle').addEventListener('click',event=>{
+  retLine=!retLine;
+  event.currentTarget.setAttribute('aria-pressed',String(retLine));
+  event.currentTarget.textContent=retLine?'切換為表格':'切換為折線圖';
+  renderRetention();
+});
 applyPeriod();
 ensureCharts('pane-ltv');
 document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
