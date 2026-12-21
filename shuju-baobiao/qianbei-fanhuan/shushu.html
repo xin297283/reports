@@ -83,6 +83,15 @@ table.banded tbody tr:nth-child(even) td.alt{background:#e9f2fb}
 table.banded tbody td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f}
 table.banded tbody tr.total td,      /* 全期平均维持原样 */
 table.banded tbody tr.total td.alt{background:#eef6fd}
+tr.mult td{background:#f7fbff;border-top:1px dashed #cfe0f2;font-size:.8rem;color:#33506e}
+tr.mult td:first-child{background:#f4f8fc;font-weight:600;color:#1e3a5f;white-space:nowrap}
+tr.mult .mm{margin:0 4px;white-space:nowrap}
+tr.mult .mx{padding:1px 6px;border-radius:5px;font-size:.8rem}
+tr.mult .mx.h-good{background:#e6f7ef;color:#0f6b4f}
+tr.mult .mx.h-mid{background:#e9f2fc;color:#135a99}
+tr.mult .mx.h-low{background:#fdecec;color:#b42318}
+tr.mult .sep{color:#b9cbe0;margin:0 2px}
+tr.mult .mmnote{color:#8aa1b8;font-size:.74rem;margin-left:6px}
 .src{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:6px;margin-left:8px;vertical-align:middle;border:1px solid #cfe0f2;background:#eaf3fd;color:#135a99}
 .src.af{background:#e8f7f1;border-color:#bfe6d6;color:#0f6b4f}
 .src.td{background:#eef3fb;border-color:#d7e2f0;color:#3c5c86}
@@ -487,13 +496,16 @@ const fmtCell = (v, f, cohort, i) => {
   return `<td class="num${alt}">${f(v)}</td>`;
 };
 
-function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel){
+function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel, opts){
+  opts = opts || {};
   const head = days.map(d=>`<th>${d}</th>`).join('');
   const rows = cohorts.map(c=>{
     const arr = cohortData[c] || [];
     const cells = days.map((_,i)=>fmtCell(arr[i]==null?null:arr[i], fmtFn, c, i)).join('');
-    return `<tr><td>${c.slice(5)} <span class="rowinfo">${sizes&&sizes[c]?fmt.i(sizes[c])+' 人':''}</span></td>${cells}</tr>`;
+    const sizeTxt = (sizes && sizes[c] && !opts.hideSize) ? ` <span class="rowinfo">${fmt.i(sizes[c])} 人</span>` : '';
+    return `<tr><td>${c.slice(5)}${sizeTxt}</td>${cells}</tr>`;
   }).join('');
+  const multRow = opts.multRow ? `<tr class="mult"><td>${opts.multRow.label}</td><td class="num" colspan="${days.length}">${opts.multRow.html}</td></tr>` : '';
   const colMarked = days.map((_,i)=>cohorts.some(c=>dayISO(c,i) >= PULL_DATE));
   const overallCells = days.map((_,i)=>{
     const v = overall[i];
@@ -503,7 +515,7 @@ function ltvTable(container, cohortData, sizes, overall, days, fmtFn, totalLabel
   }).join('');
   document.getElementById(container).innerHTML =
     `<table class="banded"><thead><tr><th>注册日</th>${head}</tr></thead><tbody>${rows}
-     <tr class="total"><td>${totalLabel}</td>${overallCells}</tr></tbody></table>
+     <tr class="total"><td>${totalLabel}</td>${overallCells}</tr>${multRow}</tbody></table>
      <div class="scroll-hint">← 左右滑动表格可查看全部日期 →</div>
      <div class="lg">
        <span><i class="sw today"></i>浅黄底 = <b>今天（${PULL_DATE}）当天，数据未跑完</b>，数值已出、还会继续涨</span>
@@ -524,11 +536,26 @@ function payerData(n){
   return {cohorts: cd, overall: rev.map((r,i)=> pay[i] ? r/pay[i] : null), derived:true};
 }
 
+function ltvMultRow(overall){
+  const cpi = (D.af && D.af.total) ? D.af.total.cpi : null;
+  const one = d => {
+    const v = (overall || [])[d];
+    if (v==null || !cpi) return `<span class="mm">${d} 日 —</span>`;
+    const m = v / cpi;
+    const cls = m>=1 ? 'h-good' : m>=0.6 ? 'h-mid' : 'h-low';
+    return `<span class="mm">${d} 日 <b class="mx ${cls}">${m.toFixed(2)}×</b></span>`;
+  };
+  return [3,4,14].map(one).join('<span class="sep">·</span>')
+    + `<span class="mmnote">加权 LTV ÷ 激活单价 $${(cpi||0).toFixed(2)}</span>`;
+}
+
 function renderLtv(){
   const n = PERIOD, days = daysN(n);
-  ltvTable('tblLtvUser', D.ltv30.cohorts, D.ltv30.sizes, D.ltv30.overall, days, v=>fmt.m(v), '全期平均（加权）');
+  ltvTable('tblLtvUser', D.ltv30.cohorts, D.ltv30.sizes, D.ltv30.overall, days, v=>fmt.m(v), '全期平均（加权）',
+           {hideSize:true, multRow:{label:'LTV 倍率', html:ltvMultRow(D.ltv30.overall)}});
   const pd = payerData(n);
-  ltvTable('tblLtvPayer', pd.cohorts, D.sizes.payers, pd.overall, days, v=>fmt.m(v), '全期平均（加权）');
+  ltvTable('tblLtvPayer', pd.cohorts, D.sizes.payers, pd.overall, days, v=>fmt.m(v), '全期平均（加权）',
+           {hideSize:true, multRow:{label:'LTV 倍率', html:ltvMultRow(pd.overall)}});
   document.getElementById('payerNote').innerHTML = pd.derived
     ? `14/30 日口径为换算值：付费用户 LTV = 用户 LTV × 该队列新增人数 ÷ 付费人数（7 日内为报表原值）。`
     : '';
