@@ -600,13 +600,16 @@ function renderRetention(){
   ];
   for (const [id, label, data, sizes] of items){
     const cells = (arr, summary = false) => ages.map(d => {
-      const v = arr?.[d];
-      if (v == null) return '<td class="blank" title="暂无数据"></td>';
-      return `<td class="num${!summary && d % 2 ? ' alt' : ''}">${fmt.p(v)}</td>`;
+      const v = arr?.[d], prev = arr?.[d-1];
+      if (!Number.isFinite(v)) return '<td class="blank" title="暂无数据"></td><td class="blank" title="暂无数据"></td>';
+      const alt = !summary && d % 2 ? ' alt' : '';
+      const loss = Number.isFinite(prev) && prev > 0 ? (prev-v)/prev*100 : null;
+      const lossCell = loss == null ? '<td class="blank" title="前一日无数据或留存为零，无法计算"></td>' : `<td class="num${alt}" style="text-align:center">${fmt.p(loss)}</td>`;
+      return `<td class="num${alt}" style="text-align:center">${fmt.p(v)}</td>${lossCell}`;
     }).join('');
-    const rows = cohorts.map(c => `<tr><td>${c}</td><td class="num">${sizes[c] == null ? '—' : fmt.i(sizes[c])}</td>${cells(data.cohorts[c])}</tr>`).join('');
+    const rows = cohorts.map(c => `<tr><td>${c}</td><td class="num" style="text-align:center">${sizes[c] == null ? '—' : fmt.i(sizes[c])}</td>${cells(data.cohorts[c])}</tr>`).join('');
     const size = cohorts.reduce((sum,c) => sum + (sizes[c] ?? 0), 0);
-    document.getElementById(id).innerHTML = `<div class="tbl-scroll"><table class="banded"><thead><tr><th>注册日</th><th>${label}</th>${ages.map(d=>`<th>D${d}</th>`).join('')}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num">${fmt.i(size)}</td>${cells(data.overall,true)}</tr></tbody></table></div>`;
+    document.getElementById(id).innerHTML = `<div class="tbl-scroll"><table class="banded"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${ages.map(d=>`<th colspan="2" style="text-align:center">D${d}</th>`).join('')}</tr><tr>${ages.map(()=>'<th style="text-align:center">当日留存</th><th>留存折损率</th>').join('')}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall,true)}</tr></tbody></table></div><div class="lg">折损率＝（前一日留存－当日留存）÷ 前一日留存；负值表示回升。全期平均按表中汇总留存计算，前后两天覆盖的队列可能不同。</div>`;
   }
   document.getElementById('retChartTitle').innerHTML = `留存曲线对比 <span class="hint">${PERIOD} 日 · D0–D${PERIOD-1}</span>`;
   const series = data => labels.map((_,i) => data.overall?.[i] ?? null);
