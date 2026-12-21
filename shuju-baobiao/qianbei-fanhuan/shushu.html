@@ -446,10 +446,10 @@ function renderTopKpis(){
   }
 
   const kpis = [
-    {lbl:'总新增设备', src:'td', val: fmt.i(D.kpi.newDevices)+' <small>台</small>',
-     sub:`测试期 12/07–12/12 · 设备激活数`},
     {lbl:'累计付费金额', cls:'hl', src:'td', val: fmt.m(td ? td.amount : D.kpi.amount),
      sub:`新用户贡献 ${fmt.m(cp.amount)}`},
+    {lbl:'总新增设备', src:'td', val: fmt.i(D.kpi.newDevices)+' <small>台</small>',
+     sub:`测试期 12/07–12/12 · 设备激活数`},
     {lbl:'付费单价', src:'af', val: price==null?'—':fmt.m(price), sub: pSub},
     {lbl:'总 ROI', src:'af', val: t.roi==null?'—':(t.roi.toFixed(1)+'%'),
      sub:`收入 ${fmt.m(t.totalRev||0)} ÷ 消耗 ${fmt.m(t.cost||0)}`},
