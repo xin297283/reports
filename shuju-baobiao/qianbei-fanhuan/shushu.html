@@ -561,7 +561,7 @@ function renderLtv(){
   const pd = payerData(n);
   ltvTable('tblLtvPayer', pd.cohorts, D.sizes.payers, pd.overall, days, v=>fmt.m(v), '全期平均（加权）',
            {hideSize:true});
-  document.getElementById('multPayer').innerHTML = ltvMultRow(pd.overall);
+
   document.getElementById('payerNote').innerHTML = pd.derived
     ? `14/30 日口径为换算值：付费用户 LTV = 用户 LTV × 该队列新增人数 ÷ 付费人数（7 日内为报表原值）。`
     : '';
@@ -796,7 +796,7 @@ function resizeAll(){
 function applyPeriod(){
   document.getElementById('pbHint').textContent = PERIOD > 7 ? '数据仍在天龄累计中，未到期的格子会留空' : '';
   document.getElementById('ltvMainTitle').innerHTML = `表 1 · 用户累计 LTV <span class="mult" id="multUser"></span>`;
-  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV <span class="mult" id="multPayer"></span>`;
+  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV`;
   renderTopKpis();
   renderLtv();
   renderRoi();
