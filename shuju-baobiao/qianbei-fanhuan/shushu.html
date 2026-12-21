@@ -226,6 +226,8 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
   td.num{font-size:.65rem;letter-spacing:-.2px}
   th:first-child,td:first-child{padding-left:5px}
 }
+/* Keep explanatory copy in the source without displaying it in the sheets. */
+.section[hidden],.notes[hidden],.pane .section-title .hint,.pane .lg,#ltvBanner,#roiBanner,#payerNote,#tblRoi .rowinfo,#multUser .mmnote{display:none!important}
 </style>
 </head>
 <body>
@@ -273,7 +275,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
       <div class="section-title">表 3 · 累计付费率</div>
       <div id="tblPayRate"></div>
     </div>
-    <div class="section">
+    <div class="section" hidden>
       <div class="section-title">怎么读这几张表</div>
       <ul class="insights" id="ltvNotes"></ul>
     </div>
@@ -292,7 +294,7 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
       <div class="section-title" id="retChartTitle">留存曲线对比</div>
       <div class="chart-box tall"><canvas id="c6"></canvas></div>
     </div>
-    <div class="section">
+    <div class="section" hidden>
       <div class="section-title">怎么看这组留存 <span class="hint">付费 vs 全体</span></div>
       <ul class="insights" id="retNotes"></ul>
     </div>
@@ -338,13 +340,13 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
         <div class="chart-box tall"><canvas id="c11"></canvas></div>
       </div>
     </div>
-    <div class="section">
+    <div class="section" hidden>
       <div class="section-title">ROI 口径怎么理解</div>
       <ul class="insights" id="roiNotes"></ul>
     </div>
   </div>
 
-  <div class="notes">
+  <div class="notes" hidden>
     <h3>口径与说明</h3>
     <ul>
       <li><b>数据来源</b>：① 付费与留存页 —— 数数 ThinkingData ·「千倍返還：弟子冒險我變強」(id 65) · 看板「付费及LTV」(1148)、「每日基础数据」(1145)，窗口 2026-12-07 00:00 至 2026-12-12 23:59；② 投放 ROI 页 —— AppsFlyer 安装日 cohort（最后事件 2026-12-18 03:33 UTC UTC）+ 已确认投放日报消耗（12/07–12/12，合计 $7,458.46）。</li>
