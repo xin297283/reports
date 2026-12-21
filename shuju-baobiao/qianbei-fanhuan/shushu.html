@@ -799,8 +799,8 @@ function resizeAll(){
 /* ---------- 初始化 & 周期切换 ---------- */
 function applyPeriod(){
   document.getElementById('pbHint').textContent = PERIOD > 7 ? '数据仍在天龄累计中，未到期的格子会留空' : '';
-  document.getElementById('ltvMainTitle').innerHTML = `表 1 · 用户累计 LTV <span class="hint">USD / 新增用户，D0–D${PERIOD-1} 逐日累计</span> <span class="mult" id="multUser"></span>`;
-  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV <span class="hint">USD / 付费用户，D0–D${PERIOD-1}</span> <span class="mult" id="multPayer"></span>`;
+  document.getElementById('ltvMainTitle').innerHTML = `表 1 · 用户累计 LTV <span class="mult" id="multUser"></span>`;
+  document.getElementById('payerTitle').innerHTML = `表 2 · 付费用户累计 LTV <span class="mult" id="multPayer"></span>`;
   renderTopKpis();
   renderLtv();
   renderRoi();
