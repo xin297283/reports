@@ -228,6 +228,9 @@ sup.d7n{font-size:.72em;color:#7c93ab;vertical-align:super}
 }
 /* Keep explanatory copy in the source without displaying it in the sheets. */
 .section[hidden],.notes[hidden],.pane .section-title .hint,.pane .lg,#ltvBanner,#roiBanner,#payerNote,#tblRoi .rowinfo,#multUser .mmnote{display:none!important}
+/* Single-metric view: alternate entire day columns, without coloring missing cells. */
+.ret-table.ret-single thead tr:nth-child(2) th:nth-child(even),
+.ret-table.ret-single tbody tr:not(.total) td.num:nth-child(even):is(.ret-rate,.ret-loss){background:#fff}
 table.ret-table tbody tr.total td.ret-rate{color:#17613e}
 table.ret-table tbody tr.total td.ret-loss{color:#805706}
 .ret-controls{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
@@ -676,7 +679,7 @@ function renderRetention(){
     const size = cohorts.reduce((sum,c) => sum + (sizes[c] ?? 0), 0);
     const headers=ages.map(d=>`<th colspan="${metrics.length}" style="text-align:center">D${d}</th>`).join('');
     const subheaders=ages.map(()=>metrics.map(key=>`<th class="ret-${key}" style="text-align:center">${retMetrics[key].name}</th>`).join('')).join('');
-    box.innerHTML = `<div class="tbl-scroll"><table class="banded ret-table"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${headers}</tr><tr>${subheaders}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall)}</tr></tbody></table></div>`;
+    box.innerHTML = `<div class="tbl-scroll"><table class="banded ret-table${metrics.length===1?' ret-single':''}"><thead><tr><th rowspan="2">注册日</th><th rowspan="2">${label}</th>${headers}</tr><tr>${subheaders}</tr></thead><tbody>${rows}<tr class="total"><td>全期平均</td><td class="num" style="text-align:center">${fmt.i(size)}</td>${cells(data.overall)}</tr></tbody></table></div>`;
   }
   if(retLine || retMetric === 'loss'){
     if(CHARTS.c6){CHARTS.c6.destroy();delete CHARTS.c6;}
